@@ -3,6 +3,8 @@ import {
   AlignmentType,
   BorderStyle,
   Document,
+  Header,
+  ImageRun,
   LineRuleType,
   Packer,
   Paragraph,
@@ -16,6 +18,7 @@ import {
   WidthType,
 } from "docx";
 import { formatDisplayDate } from "@/lib/date-format";
+import { LOGO_BASE64 } from "@/server/logoBase64";
 import type { MakerValuation } from "@/types";
 
 const PAGE_WIDTH = 595.28;
@@ -338,7 +341,29 @@ export async function generateMakerValuationReportDocx(valuation: MakerValuation
       new TableCell({ width: { size: 58, type: WidthType.PERCENTAGE }, margins: cellMargins, borders: cellBorders, children: [new Paragraph({ children: textRunsWithBreaks(row.value, 23, row.valueBold) })] }),
     ]}),
   );
-  const doc = new Document({ sections: [{ properties: { page: { size: { width: 11906, height: 16838 }, margin: { top: 720, bottom: 720, left: 1000, right: 1000 } } }, children: [
+
+  // Watermark header: logo centered at 50% opacity on every page
+  const logoBytes = Buffer.from(LOGO_BASE64, "base64");
+  const watermarkHeader = new Header({
+    children: [
+      new Paragraph({
+        children: [
+          new ImageRun({
+            data: logoBytes,
+            transformation: { width: 113, height: 113 },
+            floating: {
+              horizontalPosition: { relative: "page", align: "center" },
+              verticalPosition: { relative: "page", align: "center" },
+              behindDocument: true,
+            },
+            type: "png",
+          }),
+        ],
+      }),
+    ],
+  });
+
+  const doc = new Document({ sections: [{ properties: { page: { size: { width: 11906, height: 16838 }, margin: { top: 720, bottom: 720, left: 1000, right: 1000 } } }, headers: { default: watermarkHeader }, children: [
     new Paragraph({ spacing: { after: 2600 }, text: "" }),
     new Paragraph({ alignment: AlignmentType.RIGHT, children: textRunsWithBreaks(`Date :  ${reportDateFromISOString(valuation.createdAt)}\nRef. No.  :  ${value(valuation.refNo)}`, 23) }),
     new Paragraph({ spacing: { before: 500 }, children: [new TextRun({ text: "To", size: 23, font: "Arial" })] }),
