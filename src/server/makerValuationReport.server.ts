@@ -426,7 +426,7 @@ function pageTwoRows(valuation: MakerValuation): PageTwoRow[] {
     { number: "4.", description: "Name of owner(s) and his/their address (with phone no., details of share of each owner in case of joint ownership)", value: `${value(valuation.nameOfOwner)}.\nAdd: ${value(valuation.address)}` },
     { number: "5.", description: "Brief description of property.", value: `The property is a ${value(valuation.configurationInShort)} ${value(valuation.typeOfProperty)}, located on ${value(valuation.locatedOnFloor)} Floor in the ${value(valuation.buildingName)} Building comprises of ${value(valuation.nosOfFloor)} Floors with ${value(valuation.nosOfLifts)} Lifts & ${value(valuation.nosOfStaircase)} Staircase.` },
     { number: "6.", description: "Location of property", value: "" },
-    ...(valuation.plotNo || valuation.ctsNo || valuation.sNo ? [{ number: "a)", description: "Plot No. / Survey No.", value: `Plot No. ${value(valuation.plotNo)}, C.T.S. No. ${value(valuation.ctsNo)}, Survey No. ${value(valuation.sNo)}.` }] : []),
+    ...(valuation.plotNo || valuation.ctsNo || valuation.sNo ? [{ number: "a)", description: "Plot No. / Survey No.", value: `${plotCtsSno(valuation)}.` }] : []),
     ...(valuation.flatNo ? [{ number: "b)", description: "Door No.", value: `Flat No. ${value(valuation.flatNo)}` }] : []),
     ...(valuation.village ? [{ number: "c)", description: "T. S. No. / Village", value: `Village ${value(valuation.village)}` }] : []),
     ...(valuation.taluka ? [{ number: "d)", description: "Ward / Taluka", value: `Taluka ${value(valuation.taluka)}` }] : []),
