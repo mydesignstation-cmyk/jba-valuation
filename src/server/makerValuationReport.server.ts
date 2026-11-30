@@ -283,13 +283,13 @@ function detailsOfValuationDocxTable(
 ): Table {
   const cellBorders = { top: borders, bottom: borders, left: borders, right: borders };
   const rows = [
-    ["Sr. No.", "Description", "Built up Area Sq. ft.", "Rate per unit Rs.", "Estimated Value Rs."],
-    ["A.", "Market Value of the flat", formattedNumber(valuation.adoptedArea), rate(valuation.adoptedRate), money(valuation.marketValue)],
-    ["B.", "Car Parking", formattedNumber(valuation.nosOfParking), "", money(valuation.carParkingValue)],
-    ["", "Total / Fair Market Value", "", "", money(valuation.fairMarketValue)],
-    ["1.", "Fair Market Value of the Property 100%", "", "", money(valuation.fairMarketValue)],
-    ["2.", `Realizable Value of the Property (${value(valuation.realizableValuePercent || "95")}%)`, "", "", money(valuation.realizableValue)],
-    ["3.", `Distress Value of the Property (${value(valuation.distressValuePercent || "80")}%)`, "", "", money(valuation.distressValue)],
+    ["Sr. No.", "Description", "Built up Area Sq. ft.", "Rate per unit Rs.", "Estimated Value Rs.", "header"],
+    ["A.", "Market Value of the flat", formattedNumber(valuation.adoptedArea), rate(valuation.adoptedRate), money(valuation.marketValue), "normal"],
+    ["B.", "Car Parking", formattedNumber(valuation.nosOfParking), "", money(valuation.carParkingValue), "normal"],
+    ["", "Total / Fair Market Value", "", "", money(valuation.fairMarketValue), "total"],
+    ["1.", "Fair Market Value of the Property 100%", "", "", money(valuation.fairMarketValue), "numbered"],
+    ["2.", `Realizable Value of the Property (${value(valuation.realizableValuePercent || "95")}%)`, "", "", money(valuation.realizableValue), "numbered"],
+    ["3.", `Distress Value of the Property (${value(valuation.distressValuePercent || "80")}%)`, "", "", money(valuation.distressValue), "numbered"],
     ...(() => {
       const pct = parseFloat(String(valuation.actualWorksCompleted ?? "100").replace(/,/g, ""));
       if (!isFinite(pct) || pct >= 100) return [];
@@ -299,28 +299,30 @@ function detailsOfValuationDocxTable(
       const rl = Math.round((fmv * rlPct) / 100);
       const ds = Math.round((fmv * dsPct) / 100);
       return [
-        ["4.", `Fair Market Value of the Property ${pct}% completion`, "", "", money(fmv)],
-        ["5.", `Realizable Value of the Property (${isFinite(rlPct) ? rlPct.toFixed(2) : "95.00"}% of ${pct}% completion)`, "", "", money(rl)],
-        ["6.", `Distress Value of the Property (${isFinite(dsPct) ? dsPct.toFixed(2) : "80.00"}% of ${pct}% completion)`, "", "", money(ds)],
+        ["4.", `Fair Market Value of the Property ${pct}% completion`, "", "", money(fmv), "numbered"],
+        ["5.", `Realizable Value of the Property (${isFinite(rlPct) ? rlPct.toFixed(2) : "95.00"}% of ${pct}% completion)`, "", "", money(rl), "numbered"],
+        ["6.", `Distress Value of the Property (${isFinite(dsPct) ? dsPct.toFixed(2) : "80.00"}% of ${pct}% completion)`, "", "", money(ds), "numbered"],
       ];
     })(),
-    ["", "Govt. Value", "", "", money(valuation.govtValue)],
-    ["", "Rental Value", "", "", `Approx. ${formattedNumber(valuation.rentRangePerMonth)} /- per month`],
-    ["", "Insurance Value", "Area in Sq. Ft.\n(Built up)", "Rate per\nSq. Ft.", "Amount in Rs."],
-    ["", `Flat on ${value(valuation.locatedOnFloor)} Floor`, formattedNumber(valuation.adoptedArea), rate(valuation.buildingRate), money(valuation.insuranceValue)],
+    ["", "Govt. Value", "", "", money(valuation.govtValue), "govtRental"],
+    ["", "Rental Value", "", "", `Approx. ${formattedNumber(valuation.rentRangePerMonth)} /- per month`, "govtRental"],
+    ["", "Insurance Value", "Area in Sq. Ft.\n(Built up)", "Rate per\nSq. Ft.", "Amount in Rs.", "insuranceHeader"],
+    ["", `Flat on ${value(valuation.locatedOnFloor)} Floor`, formattedNumber(valuation.adoptedArea), rate(valuation.buildingRate), money(valuation.insuranceValue), "insuranceRow"],
   ];
   return new Table({
     width: { size: 100, type: WidthType.PERCENTAGE },
     borders: { top: borders, bottom: borders, left: borders, right: borders, insideHorizontal: borders, insideVertical: borders },
-    rows: rows.map((row, rowIndex) => {
+    rows: rows.map((row) => {
       const cell = (text: string, width: number, bold = false, span?: number) => new TableCell({ width: { size: width, type: WidthType.PERCENTAGE }, ...(span ? { columnSpan: span } : {}), margins: cellMargins, borders: cellBorders, children: [new Paragraph({ children: [new TextRun({ text, bold, size: 19, font: "Arial" })] })] });
-      const isTotal = rowIndex === 3;
-      if (rowIndex === 9) return new TableRow({ cantSplit: true, children: [cell(row[1] ?? "", 40, true, 2), cell(row[2] ?? "", 20, true), cell(row[3] ?? "", 20, true), cell(row[4] ?? "", 20, true)] });
-      if (rowIndex === 10) return new TableRow({ cantSplit: true, children: [cell(row[1] ?? "", 40, true, 2), cell(row[2] ?? "", 20), cell(row[3] ?? "", 20), cell(row[4] ?? "", 20)] });
-      if (rowIndex === 7 || rowIndex === 8) return new TableRow({ cantSplit: true, children: [cell(row[1] ?? "", 60, true, 3), cell(row[4] ?? "", 40, false, 2)] });
-      if (rowIndex >= 4 && rowIndex <= 6) return new TableRow({ cantSplit: true, children: [cell(row[0] ?? "", 8), cell(row[1] ?? "", 72, false, 3), cell(row[4] ?? "", 20)] });
-      if (isTotal) return new TableRow({ cantSplit: true, children: [cell("", 8), cell(row[1] ?? "", 72, true, 3), cell(row[4] ?? "", 20, true)] });
-      return new TableRow({ cantSplit: true, children: [cell(row[0] ?? "", 8, rowIndex === 0), cell(row[1] ?? "", 32, rowIndex === 0), cell(row[2] ?? "", 20, rowIndex === 0), cell(row[3] ?? "", 20, rowIndex === 0), cell(row[4] ?? "", 20, rowIndex === 0)] });
+      const kind = row[5] ?? "normal";
+      if (kind === "insuranceHeader") return new TableRow({ cantSplit: true, children: [cell(row[1] ?? "", 40, true, 2), cell(row[2] ?? "", 20, true), cell(row[3] ?? "", 20, true), cell(row[4] ?? "", 20, true)] });
+      if (kind === "insuranceRow") return new TableRow({ cantSplit: true, children: [cell(row[1] ?? "", 40, true, 2), cell(row[2] ?? "", 20), cell(row[3] ?? "", 20), cell(row[4] ?? "", 20)] });
+      if (kind === "govtRental") return new TableRow({ cantSplit: true, children: [cell(row[1] ?? "", 60, true, 3), cell(row[4] ?? "", 40, false, 2)] });
+      if (kind === "numbered") return new TableRow({ cantSplit: true, children: [cell(row[0] ?? "", 8), cell(row[1] ?? "", 72, false, 3), cell(row[4] ?? "", 20)] });
+      if (kind === "total") return new TableRow({ cantSplit: true, children: [cell("", 8), cell(row[1] ?? "", 72, true, 3), cell(row[4] ?? "", 20, true)] });
+      // header and normal (A, B rows)
+      const isHeader = kind === "header";
+      return new TableRow({ cantSplit: true, children: [cell(row[0] ?? "", 8, isHeader), cell(row[1] ?? "", 32, isHeader), cell(row[2] ?? "", 20, isHeader), cell(row[3] ?? "", 20, isHeader), cell(row[4] ?? "", 20, isHeader)] });
     })
   });
 }
