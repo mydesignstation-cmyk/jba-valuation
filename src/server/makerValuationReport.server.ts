@@ -115,21 +115,22 @@ function plotCtsSno(v: MakerValuation): string {
 }
 
 function address(valuation: MakerValuation): string {
+  const skip = (s: string | undefined) => !s || s === "NA" || s === EM_DASH;
   return [
-    valuation.flatNo && `Flat No. ${valuation.flatNo}`,
-    valuation.locatedOnFloor && `${valuation.locatedOnFloor} Floor`,
-    valuation.wing && `Wing ${valuation.wing}`,
-    valuation.buildingName,
-    valuation.landmark,
-    valuation.roadNameArea,
-    valuation.plotNo && `Plot No. ${valuation.plotNo}`,
-    valuation.ctsNo && `C.T.S. No. ${valuation.ctsNo}`,
-    valuation.sNo && `S. No. ${valuation.sNo}`,
-    valuation.village && `Village: ${valuation.village}`,
-    valuation.location,
-    valuation.taluka && `Taluka: ${valuation.taluka}`,
-    valuation.district && `District: ${valuation.district}`,
-    valuation.pinCode,
+    !skip(valuation.flatNo) && `Flat No. ${valuation.flatNo}`,
+    !skip(valuation.locatedOnFloor) && `${valuation.locatedOnFloor} Floor`,
+    !skip(valuation.wing) && `Wing ${valuation.wing}`,
+    !skip(valuation.buildingName) && valuation.buildingName,
+    !skip(valuation.landmark) && valuation.landmark,
+    !skip(valuation.roadNameArea) && valuation.roadNameArea,
+    !skip(valuation.plotNo) && `Plot No. ${valuation.plotNo}`,
+    !skip(valuation.ctsNo) && `C.T.S. No. ${valuation.ctsNo}`,
+    !skip(valuation.sNo) && `S. No. ${valuation.sNo}`,
+    !skip(valuation.village) && `Village: ${valuation.village}`,
+    !skip(valuation.location) && valuation.location,
+    !skip(valuation.taluka) && `Taluka: ${valuation.taluka}`,
+    !skip(valuation.district) && `District: ${valuation.district}`,
+    !skip(valuation.pinCode) && valuation.pinCode,
   ].filter(Boolean).join(", ");
 }
 
@@ -534,7 +535,7 @@ function pageThreeRows(valuation: MakerValuation): PageTwoRow[] {
     { number: "16.", description: "Extent of the site considered for valuation", value: `Adopted Area: ${value(valuation.adoptedArea)} Sq.Ft.` },
     { number: "17.", description: "Whether occupied by the owner / tenant? If occupied by tenant, since how long? Rent received per month.", value: value(valuation.occupancy) },
     { description: "II.   APARTMENT BUILDING", section: true },
-    { number: "1.", description: "Nature of the Apartment", value: `${value(valuation.configurationInShort)}\n${value(valuation.typeOfProperty)}: ${value(valuation.configurationFullDescription)}` },
+    { number: "1.", description: "Nature of the Apartment", value: `${value(valuation.configurationInShort)}\n${value(valuation.typeOfProperty)}${valuation.configurationFullDescription && valuation.configurationFullDescription !== "NA" && valuation.configurationFullDescription !== EM_DASH ? `: ${valuation.configurationFullDescription}` : ""}` },
     ...(valuation.location ? [{ number: "2.", description: "Location", value: value(valuation.location) }] : []),
     ...(valuation.ctsNo ? [{ description: "C.T.S. No.", value: plotCtsSno(valuation) }] : []),
     ...(valuation.blockNo ? [{ description: "Block No.", value: value(valuation.blockNo) }] : []),
