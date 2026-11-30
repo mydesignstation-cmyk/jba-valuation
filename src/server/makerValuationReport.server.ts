@@ -435,7 +435,25 @@ function pageTwoRows(valuation: MakerValuation): PageTwoRow[] {
     { number: "g)", description: "Approved map / occupancy Certificate issuing authority", value: value(valuation.municipalCorporation) },
     { number: "h)", description: "Whether genuineness or authenticity of approved map / plan is verified", value: value(valuation.genuinenessOrAuthenticity) },
     { number: "i)", description: "Any other comments by our employee / valuer on authentic of approved plan", value: value(valuation.anyOtherComments) },
-    ...(valuation.flatNo || valuation.locatedOnFloor || valuation.wing || valuation.plotNo || valuation.ctsNo || valuation.sNo || valuation.village || valuation.location || valuation.taluka || valuation.district || valuation.pinCode ? [{ number: "7.", description: "Postal address of the property", value: `Flat No. ${value(valuation.flatNo)}, ${value(valuation.locatedOnFloor)} Floor, Wing ${value(valuation.wing)}, Building Name, Landmark, Road Name & Area, Plot No. ${value(valuation.plotNo)}, C.T.S. No. ${value(valuation.ctsNo)}, Survey No. ${value(valuation.sNo)}, Village ${value(valuation.village)}, ${value(valuation.location)}, Taluka ${value(valuation.taluka)}, District ${value(valuation.district)} (Pin Code ${value(valuation.pinCode)}).` }] : []),
+    ...(valuation.flatNo || valuation.locatedOnFloor || valuation.wing || valuation.plotNo || valuation.ctsNo || valuation.sNo || valuation.village || valuation.location || valuation.taluka || valuation.district || valuation.pinCode ? [{ number: "7.", description: "Postal address of the property", value: (() => {
+      const skip = (s: string | undefined) => !s || s === "NA" || s === EM_DASH;
+      const parts: string[] = [];
+      if (!skip(valuation.flatNo)) parts.push(`Flat No. ${valuation.flatNo}`);
+      if (!skip(valuation.locatedOnFloor)) parts.push(`${valuation.locatedOnFloor} Floor`);
+      if (!skip(valuation.wing)) parts.push(`Wing ${valuation.wing}`);
+      if (!skip(valuation.buildingName)) parts.push(valuation.buildingName!);
+      if (!skip(valuation.landmark)) parts.push(valuation.landmark!);
+      if (!skip(valuation.roadNameArea)) parts.push(valuation.roadNameArea!);
+      if (!skip(valuation.plotNo)) parts.push(`Plot No. ${valuation.plotNo}`);
+      if (!skip(valuation.ctsNo)) parts.push(`C.T.S. No. ${valuation.ctsNo}`);
+      if (!skip(valuation.sNo)) parts.push(`Survey No. ${valuation.sNo}`);
+      if (!skip(valuation.village)) parts.push(`Village ${valuation.village}`);
+      if (!skip(valuation.location)) parts.push(valuation.location!);
+      if (!skip(valuation.taluka)) parts.push(`Taluka ${valuation.taluka}`);
+      if (!skip(valuation.district)) parts.push(`District ${valuation.district}`);
+      if (!skip(valuation.pinCode)) parts.push(`(Pin Code ${valuation.pinCode})`);
+      return parts.join(", ") + ".";
+    })() }] : []),
   ];
 }
 
