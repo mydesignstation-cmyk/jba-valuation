@@ -649,8 +649,8 @@ export function MakerValuationForm({
           purposeOfValuation: "Purpose of Valuation",
           documentsName1: "Documents Name (1)",
           documentsDetails1: "Details of Documents Name (1)",
-          documentsName2: "Documents Name (2)",
-          documentsDetails2: "Details of Documents Name (2)",
+          documentsName2: "Approved plan / Occupancy certificate",
+          documentsDetails2: "Details of Approved plan / Occupancy certificate",
           documentsName3: "Documents Name (3)",
           documentsDetails3: "Details of Documents Name (3)",
           documentsName4: "Documents Name (4)",
@@ -1125,7 +1125,7 @@ export function MakerValuationForm({
                   name="documentsName2"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Documents Name (2)</FormLabel>
+                      <FormLabel>Approved plan / Occupancy certificate</FormLabel>
                       <Input placeholder="Enter document name" {...field} />
                     </FormItem>
                   )}
@@ -1135,7 +1135,7 @@ export function MakerValuationForm({
                   name="documentsDetails2"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Details of Documents Name (2)</FormLabel>
+                      <FormLabel>Details of Approved plan / Occupancy certificate</FormLabel>
                       <Input placeholder="Enter document details" {...field} />
                     </FormItem>
                   )}
