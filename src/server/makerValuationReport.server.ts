@@ -158,13 +158,23 @@ type ReportFieldRow = {
 };
 
 function tableRows(valuation: MakerValuation): ReportFieldRow[] {
+  const pct = parseFloat(String(valuation.actualWorksCompleted ?? "100").replace(/,/g, ""));
+  const isUnderConstruction = isFinite(pct) && pct < 100;
+  const afterCompletion = isUnderConstruction ? ` (100% after Completion)` : "";
+  const fmvAtCompletion = isUnderConstruction
+    ? Math.round((Number(String(valuation.fairMarketValue ?? "0").replace(/,/g, "")) * pct) / 100)
+    : null;
+
   return [
     { type: "field", label: "Borrower / Owner", binding: "nameOfOwner", value: value(valuation.nameOfOwner), valueBold: true },
     { type: "field", label: "Type of asset", binding: "typeOfProperty", value: value(valuation.typeOfProperty) },
     { type: "field", label: "Address of the property", binding: "address", value: address(valuation) },
-    { type: "field", label: "Fair Market Value of the Property 100%", binding: "fairMarketValue", value: money(valuation.fairMarketValue) },
-    { type: "field", label: `Realizable Market Value ${value(valuation.realizableValuePercent || "95")}%`, binding: "realizableValue", value: money(valuation.realizableValue) },
-    { type: "field", label: `Distress Sale Value ${value(valuation.distressValuePercent || "80")}%`, binding: "distressValue", value: money(valuation.distressValue) },
+    { type: "field", label: `Fair Market Value of the Property 100%${afterCompletion}`, binding: "fairMarketValue", value: money(valuation.fairMarketValue) },
+    { type: "field", label: `Realizable Market Value ${value(valuation.realizableValuePercent || "95")}%${afterCompletion}`, binding: "realizableValue", value: money(valuation.realizableValue) },
+    { type: "field", label: `Distress Sale Value ${value(valuation.distressValuePercent || "80")}%${afterCompletion}`, binding: "distressValue", value: money(valuation.distressValue) },
+    ...(isUnderConstruction && fmvAtCompletion !== null ? [
+      { type: "field" as const, label: `Fair Market Value of the Property as on date ${pct}% Completion`, binding: "fairMarketValue" as const, value: money(fmvAtCompletion) },
+    ] : []),
     { type: "field", label: "Govt. Value", binding: "govtValue", value: money(valuation.govtValue) },
     { type: "field", label: "Insurance Value", binding: "insuranceValue", value: money(valuation.insuranceValue) },
   ];
