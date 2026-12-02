@@ -229,7 +229,7 @@ function Page() {
                         </span>
                       </TableHead>
                       <TableHead>Bank Name</TableHead>
-                      <TableHead>Customer Name</TableHead>
+                      <TableHead className="w-[200px]">Customer Name</TableHead>
                       <TableHead className="w-[150px]">
                         <span className="flex items-center gap-1.5">
                           <HardHat className="h-3.5 w-3.5 text-muted-foreground" />

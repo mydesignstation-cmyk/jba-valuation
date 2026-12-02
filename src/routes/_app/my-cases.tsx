@@ -157,7 +157,7 @@ function Page() {
                     Case Number
                   </span>
                 </TableHead>
-                <TableHead>
+                <TableHead className="w-[200px]">
                   <span className="flex items-center gap-1.5">
                     <UserIcon className="h-3.5 w-3.5 text-muted-foreground" />
                     Customer

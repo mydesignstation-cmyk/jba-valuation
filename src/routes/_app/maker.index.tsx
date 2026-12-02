@@ -155,7 +155,7 @@ function Page() {
                   <TableHeader>
                     <TableRow>
                       <TableHead className="w-[160px]">Case Number</TableHead>
-                      <TableHead>Customer</TableHead>
+                      <TableHead className="w-[200px]">Customer</TableHead>
                       <TableHead className="w-[180px]">Bank</TableHead>
                       <TableHead className="w-[150px]">Site Engineer</TableHead>
                       <TableHead className="w-[150px]">Stage</TableHead>
