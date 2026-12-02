@@ -222,7 +222,7 @@ function Page() {
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead className="w-[160px]">
+                      <TableHead className="w-[180px]">
                         <span className="flex items-center gap-1.5">
                           <Hash className="h-3.5 w-3.5 text-muted-foreground" />
                           Case Number
@@ -255,8 +255,8 @@ function Page() {
                         <TableCell className="font-medium">
                           <div className="min-w-0">
                             <span className="flex items-center gap-1.5 font-medium">
-                              <Hash className="h-3.5 w-3.5 text-muted-foreground" />
-                              {c.caseNumber}
+                              <Hash className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+                              <span className="whitespace-nowrap">{c.caseNumber}</span>
                             </span>
                             <p className="text-xs text-muted-foreground pl-5">on {formatDisplayDate(c.createdAt)}</p>
                           </div>

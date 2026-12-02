@@ -170,7 +170,7 @@ function Page() {
                       >
                         <TableCell className="font-medium">
                           <div className="min-w-0">
-                            <p className="font-medium">{c.caseNumber}</p>
+                            <p className="font-medium whitespace-nowrap">{c.caseNumber}</p>
                             <p className="text-xs text-muted-foreground">on {formatDisplayDate(c.createdAt)}</p>
                           </div>
                         </TableCell>
