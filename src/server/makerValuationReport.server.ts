@@ -360,7 +360,7 @@ export async function generateMakerValuationReportDocx(valuation: MakerValuation
         children: [
           new ImageRun({
             data: logoBytes,
-            transformation: { width: 113, height: 113 },
+            transformation: { width: 147, height: 147 },
             floating: {
               horizontalPosition: { relative: "page", align: "center" },
               verticalPosition: { relative: "page", align: "center" },
