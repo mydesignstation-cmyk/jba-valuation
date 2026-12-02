@@ -97,12 +97,10 @@ const makerValuationFields = [
   "boundaryPropertySouth",
   "boundaryPropertyEast",
   "boundaryPropertyWest",
-  "boundaryPropertyMeasured",
   "boundarySiteNorth",
   "boundarySiteSouth",
   "boundarySiteEast",
   "boundarySiteWest",
-  "boundarySiteMeasured",
   "latitude",
   "longitude",
   "occupancy",
@@ -678,12 +676,10 @@ export function MakerValuationForm({
           boundaryPropertySouth: "Boundary Property South",
           boundaryPropertyEast: "Boundary Property East",
           boundaryPropertyWest: "Boundary Property West",
-          boundaryPropertyMeasured: "Boundary Property Measured",
           boundarySiteNorth: "Boundary Site North",
           boundarySiteSouth: "Boundary Site South",
           boundarySiteEast: "Boundary Site East",
           boundarySiteWest: "Boundary Site West",
-          boundarySiteMeasured: "Boundary Site Measured",
           boundaryApprovedNorth: "Boundary Approved Plan North",
           boundaryApprovedSouth: "Boundary Approved Plan South",
           boundaryApprovedEast: "Boundary Approved Plan East",
@@ -1442,9 +1438,9 @@ export function MakerValuationForm({
             <div className="border-b-2 border-gray-200 pb-6">
               <h3 className="font-semibold text-base mb-4">Boundaries</h3>
               <div className="grid gap-4 grid-cols-1 lg:grid-cols-2">
-                {/* Boundaries of Property - Left Side */}
+                {/* As per the Actuals - Left Side */}
                 <div>
-                  <h4 className="font-medium text-sm mb-3 pb-2 border-b">Boundaries of Property</h4>
+                  <h4 className="font-medium text-sm mb-3 pb-2 border-b">As per the Actuals</h4>
                   <div className="space-y-4">
                     <FormField
                       control={form.control}
@@ -1486,33 +1482,12 @@ export function MakerValuationForm({
                         </FormItem>
                       )}
                     />
-                    <FormField
-                      control={form.control}
-                      name="boundaryPropertyMeasured"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Boundary Measured</FormLabel>
-                          <Select value={field.value || ""} onValueChange={field.onChange}>
-                            <SelectTrigger>
-                              <SelectValue placeholder="Select measurement basis" />
-                            </SelectTrigger>
-                            <SelectContent>
-                              {boundaryMeasuredOptions.map((option) => (
-                                <SelectItem key={option} value={option}>
-                                  {option}
-                                </SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
-                        </FormItem>
-                      )}
-                    />
                   </div>
                 </div>
 
-                {/* Boundary of Site - Right Side */}
+                {/* As per the Deed - Right Side */}
                 <div>
-                  <h4 className="font-medium text-sm mb-3 pb-2 border-b">Boundary of Site</h4>
+                  <h4 className="font-medium text-sm mb-3 pb-2 border-b">As per the Deed</h4>
                   <div className="space-y-4">
                     <FormField
                       control={form.control}
@@ -1554,33 +1529,12 @@ export function MakerValuationForm({
                         </FormItem>
                       )}
                     />
-                    <FormField
-                      control={form.control}
-                      name="boundarySiteMeasured"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Boundary Measured</FormLabel>
-                          <Select value={field.value || ""} onValueChange={field.onChange}>
-                            <SelectTrigger>
-                              <SelectValue placeholder="Select measurement basis" />
-                            </SelectTrigger>
-                            <SelectContent>
-                              {boundaryMeasuredOptions.map((option) => (
-                                <SelectItem key={option} value={option}>
-                                  {option}
-                                </SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
-                        </FormItem>
-                      )}
-                    />
                   </div>
                 </div>
               </div>
-              {/* Boundary of Approved Plan - Full Width */}
+              {/* Boundary of property as per approved plan - Full Width */}
               <div className="mt-6">
-                <h4 className="font-medium text-sm mb-3 pb-2 border-b">Boundary of Approved Plan</h4>
+                <h4 className="font-medium text-sm mb-3 pb-2 border-b">Boundary of property as per approved plan</h4>
                 <div className="grid gap-4 grid-cols-1 lg:grid-cols-2">
                   <FormField
                     control={form.control}
