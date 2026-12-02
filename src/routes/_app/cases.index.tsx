@@ -380,7 +380,7 @@ function Page() {
                               <Hash className="h-3.5 w-3.5 text-muted-foreground" />
                               {c.caseNumber}
                             </span>
-                            <p className="text-xs text-muted-foreground pl-5">{formatDisplayDate(c.createdAt)}</p>
+                            <p className="text-xs text-muted-foreground pl-5">on {formatDisplayDate(c.createdAt)}</p>
                           </div>
                         </TableCell>
                         <TableCell>
