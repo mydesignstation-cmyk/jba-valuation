@@ -154,11 +154,11 @@ function Page() {
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>Case Number</TableHead>
+                      <TableHead className="w-[160px]">Case Number</TableHead>
                       <TableHead>Customer</TableHead>
-                      <TableHead>Bank</TableHead>
-                      <TableHead>Site Engineer</TableHead>
-                      <TableHead>Stage</TableHead>
+                      <TableHead className="w-[180px]">Bank</TableHead>
+                      <TableHead className="w-[150px]">Site Engineer</TableHead>
+                      <TableHead className="w-[150px]">Stage</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>

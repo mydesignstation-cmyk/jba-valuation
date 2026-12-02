@@ -127,8 +127,8 @@ function Page() {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Case Number</TableHead>
-                <TableHead>Stage</TableHead>
+                <TableHead className="w-[160px]">Case Number</TableHead>
+                <TableHead className="w-[150px]">Stage</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>

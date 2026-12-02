@@ -333,7 +333,7 @@ function Page() {
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>
+                      <TableHead className="w-[160px]">
                         <span className="flex items-center gap-1.5">
                           <Hash className="h-3.5 w-3.5 text-muted-foreground" />
                           Case Number
@@ -345,20 +345,20 @@ function Page() {
                           Customer
                         </span>
                       </TableHead>
-                      <TableHead>
+                      <TableHead className="w-[180px]">
                         <span className="flex items-center gap-1.5">
                           <Landmark className="h-3.5 w-3.5 text-muted-foreground" />
                           Bank
                         </span>
                       </TableHead>
 
-                      <TableHead>
+                      <TableHead className="w-[150px]">
                         <span className="flex items-center gap-1.5">
                           <HardHat className="h-3.5 w-3.5 text-muted-foreground" />
                           Site Engineer
                         </span>
                       </TableHead>
-                      <TableHead>
+                      <TableHead className="w-[150px]">
                         <span className="flex items-center gap-1.5">
                           <Activity className="h-3.5 w-3.5 text-muted-foreground" />
                           Stage
