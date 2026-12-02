@@ -761,7 +761,10 @@ export async function api_deleteBranch(id: string): Promise<boolean> {
 // ============================================================================
 
 /** Map a raw `cases` row to the domain ValuationCase shape (single source). */
-function mapCaseRow(row: typeof cases.$inferSelect): ValuationCase {
+function mapCaseRow(
+  row: typeof cases.$inferSelect,
+  visitDate?: string | null,
+): ValuationCase {
   // Safe timestamp conversion - handle Date objects, strings, or other types
   const toISO = (value: unknown) => {
     if (!value) return new Date().toISOString();
@@ -793,13 +796,18 @@ function mapCaseRow(row: typeof cases.$inferSelect): ValuationCase {
     createdById: row.created_by_id || "",
     createdAt: toISO(row.created_at),
     updatedAt: toISO(row.updated_at),
+    ...(visitDate ? { visitDate } : {}),
   };
 }
 
 export async function api_listCases(): Promise<ValuationCase[]> {
   try {
-    const rows = await getDb().select().from(cases).orderBy(desc(cases.updated_at));
-    return rows.map(mapCaseRow);
+    const rows = await getDb()
+      .select({ case: cases, visitDate: fieldVisits.visit_date })
+      .from(cases)
+      .leftJoin(fieldVisits, eq(fieldVisits.case_id, cases.id))
+      .orderBy(desc(cases.updated_at));
+    return rows.map((r) => mapCaseRow(r.case, r.visitDate));
   } catch (error) {
     console.error("Failed to list cases:", error);
     throw new Error("Failed to load cases from database");
@@ -943,12 +951,13 @@ export async function api_listMyCases(token: string | null | undefined): Promise
 
   try {
     const rows = await getDb()
-      .select()
+      .select({ case: cases, visitDate: fieldVisits.visit_date })
       .from(cases)
+      .leftJoin(fieldVisits, eq(fieldVisits.case_id, cases.id))
       .where(eq(cases.assigned_engineer_id, user.id))
       .orderBy(cases.created_at);
 
-    return rows.map(mapCaseRow);
+    return rows.map((r) => mapCaseRow(r.case, r.visitDate));
   } catch (error) {
     console.error("Failed to list my cases:", error);
     throw new Error("Failed to load your cases from database");
@@ -991,16 +1000,18 @@ export async function api_listCheckerCases(
         customerName: customers.name,
         bankName: banks.name,
         branchName: branches.name,
+        visitDate: fieldVisits.visit_date,
       })
       .from(cases)
       .leftJoin(customers, eq(cases.customer_id, customers.id))
       .leftJoin(banks, eq(cases.bank_id, banks.id))
       .leftJoin(branches, eq(cases.branch_id, branches.id))
+      .leftJoin(fieldVisits, eq(fieldVisits.case_id, cases.id))
       .where(inArray(cases.stage, [...CHECKER_QUEUE_STAGES]))
       .orderBy(desc(cases.updated_at));
 
     return rows.map((row) => {
-      const baseCase = mapCaseRow(row.case);
+      const baseCase = mapCaseRow(row.case, row.visitDate);
       return {
         ...baseCase,
         customerName: row.customerName || undefined,
@@ -1028,12 +1039,13 @@ export async function api_listMakerCases(
 
   try {
     const rows = await getDb()
-      .select()
+      .select({ case: cases, visitDate: fieldVisits.visit_date })
       .from(cases)
+      .leftJoin(fieldVisits, eq(fieldVisits.case_id, cases.id))
       .where(eq(cases.assigned_maker_id, user.id))
       .orderBy(desc(cases.updated_at));
 
-    return rows.map(mapCaseRow);
+    return rows.map((r) => mapCaseRow(r.case, r.visitDate));
   } catch (error) {
     console.error("Failed to list maker cases:", error);
     throw new Error("Failed to load your cases from database");
@@ -2042,7 +2054,7 @@ export async function api_listUploaderCases(
       .where(eq(cases.stage, "UPLOADER_PENDING"))
       .orderBy(cases.created_at);
 
-    return rows.map(mapCaseRow);
+    return rows.map((r) => mapCaseRow(r));
   } catch (error) {
     console.error("Failed to list uploader cases:", error);
     throw new Error("Failed to load uploader cases from database");
@@ -2064,12 +2076,13 @@ export async function api_listUploaderDashboardCases(
 
   try {
     const rows = await getDb()
-      .select()
+      .select({ case: cases, visitDate: fieldVisits.visit_date })
       .from(cases)
+      .leftJoin(fieldVisits, eq(fieldVisits.case_id, cases.id))
       .where(inArray(cases.stage, ["UPLOADER_PENDING", "COMPLETED"]))
       .orderBy(cases.created_at);
 
-    return rows.map(mapCaseRow);
+    return rows.map((r) => mapCaseRow(r.case, r.visitDate));
   } catch (error) {
     console.error("Failed to list uploader dashboard cases:", error);
     throw new Error("Failed to load uploader dashboard cases from database");

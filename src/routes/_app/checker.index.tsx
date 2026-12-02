@@ -210,6 +210,7 @@ function Page() {
                     stage={c.stage}
                     fieldVisitIconLabel
                     createdAt={c.createdAt}
+                    visitDate={c.visitDate}
                     onOpen={() => navigate({ to: "/cases/$caseId", params: { caseId: c.id } })}
                     actions={renderActions(c)}
                   />
@@ -289,6 +290,9 @@ function Page() {
                               stageLabels[c.stage]
                             )}
                           </Badge>
+                          {c.visitDate && (
+                            <p className="mt-0.5 text-xs text-muted-foreground">Visited: {formatDisplayDate(c.visitDate)}</p>
+                          )}
                         </TableCell>
                         <TableCell>{formatDisplayDate(c.createdAt)}</TableCell>
                         <TableCell className="text-right">{renderActions(c)}</TableCell>

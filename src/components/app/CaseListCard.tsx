@@ -20,6 +20,8 @@ interface CaseListCardProps {
   /** Shows a green check and "Field Visit" for submitted visits. */
   fieldVisitIconLabel?: boolean;
   createdAt: string | Date;
+  /** Site visit date (YYYY-MM-DD). Shown as sub-text below the stage badge when present. */
+  visitDate?: string | undefined;
   onOpen: () => void;
   /** Optional actions slot (e.g. the row actions dropdown on the admin list). */
   actions?: ReactNode;
@@ -42,6 +44,7 @@ export function CaseListCard({
   stage,
   fieldVisitIconLabel = false,
   createdAt,
+  visitDate,
   onOpen,
   actions,
 }: CaseListCardProps) {
@@ -71,19 +74,26 @@ export function CaseListCard({
           ) : null}
         </div>
         <div className="flex shrink-0 items-center gap-1">
-          <Badge
-            title={assignmentTooltip || undefined}
-            className={cn(stageColors[stage].bg, stageColors[stage].text, "border-0 hover:brightness-90")}
-          >
-            {fieldVisitIconLabel && stage === "FIELD_VISIT_SUBMITTED" ? (
-              <span className="flex items-center gap-1">
-                <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
-                Field Visit
+          <div className="flex flex-col items-end gap-0.5">
+            <Badge
+              title={assignmentTooltip || undefined}
+              className={cn(stageColors[stage].bg, stageColors[stage].text, "border-0 hover:brightness-90")}
+            >
+              {fieldVisitIconLabel && stage === "FIELD_VISIT_SUBMITTED" ? (
+                <span className="flex items-center gap-1">
+                  <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  Field Visit
+                </span>
+              ) : (
+                stageLabels[stage]
+              )}
+            </Badge>
+            {visitDate && (
+              <span className="text-[10px] text-muted-foreground">
+                Visited: {formatDisplayDate(visitDate)}
               </span>
-            ) : (
-              stageLabels[stage]
             )}
-          </Badge>
+          </div>
           {actions}
         </div>
       </div>

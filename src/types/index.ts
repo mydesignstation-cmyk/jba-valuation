@@ -81,6 +81,8 @@ export interface ValuationCase {
   createdById: string;
   createdAt: string;
   updatedAt: string;
+  /** Date the site visit was conducted (YYYY-MM-DD). Present once the field visit is submitted. */
+  visitDate?: string;
 }
 
 export type FieldVisitStatus = "DRAFT" | "SUBMITTED";

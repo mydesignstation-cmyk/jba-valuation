@@ -143,6 +143,7 @@ function Page() {
                     assignmentTooltip={c.assignedByCheckerId ? `Checker: ${assignmentUserName.get(c.assignedByCheckerId) ?? "Unknown"}` : undefined}
                     stage={c.stage}
                     createdAt={c.createdAt}
+                    visitDate={c.visitDate}
                     onOpen={() => navigate({ to: "/cases/$caseId", params: { caseId: c.id } })}
                   />
                 ))}
@@ -183,6 +184,9 @@ function Page() {
                           <Badge title={c.assignedByCheckerId ? `Checker: ${assignmentUserName.get(c.assignedByCheckerId) ?? "Unknown"}` : undefined} className={cn(stageColors[c.stage].bg, stageColors[c.stage].text, "border-0")}>
                             {stageLabels[c.stage]}
                           </Badge>
+                          {c.visitDate && (
+                            <p className="mt-0.5 text-xs text-muted-foreground">Visited: {formatDisplayDate(c.visitDate)}</p>
+                          )}
                         </TableCell>
                         <TableCell>{formatDisplayDate(c.createdAt)}</TableCell>
                       </TableRow>
