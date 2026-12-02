@@ -128,9 +128,7 @@ function Page() {
             <TableHeader>
               <TableRow>
                 <TableHead>Case Number</TableHead>
-                <TableHead>Request Number</TableHead>
                 <TableHead>Stage</TableHead>
-                <TableHead>Created</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -140,8 +138,15 @@ function Page() {
                   className="cursor-pointer hover:bg-muted/50"
                   onClick={() => navigate({ to: "/cases/$caseId", params: { caseId: c.id } })}
                 >
-                  <TableCell className="font-medium">{c.caseNumber}</TableCell>
-                  <TableCell>{c.requestNumber}</TableCell>
+                  <TableCell className="font-medium">
+                    <div className="min-w-0">
+                      <p className="font-medium">{c.caseNumber}</p>
+                      <p className="text-xs text-muted-foreground">{formatDisplayDate(c.createdAt)}</p>
+                      {c.requestNumber && c.requestNumber !== "NA" && (
+                        <p className="text-xs text-muted-foreground">{c.requestNumber}</p>
+                      )}
+                    </div>
+                  </TableCell>
                   <TableCell>
                     <Badge className={cn(stageColors[c.stage].bg, stageColors[c.stage].text, "border-0")}>
                       {stageLabels[c.stage]}
@@ -150,7 +155,6 @@ function Page() {
                       <p className="mt-0.5 text-xs text-muted-foreground">Visited: {formatDisplayDate(c.visitDate)}</p>
                     )}
                   </TableCell>
-                  <TableCell>{formatDisplayDate(c.createdAt)}</TableCell>
                 </TableRow>
               ))}
             </TableBody>

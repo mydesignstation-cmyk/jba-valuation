@@ -341,12 +341,6 @@ function Page() {
                       </TableHead>
                       <TableHead>
                         <span className="flex items-center gap-1.5">
-                          <FileText className="h-3.5 w-3.5 text-muted-foreground" />
-                          Request Number
-                        </span>
-                      </TableHead>
-                      <TableHead>
-                        <span className="flex items-center gap-1.5">
                           <UserIcon className="h-3.5 w-3.5 text-muted-foreground" />
                           Customer
                         </span>
@@ -370,12 +364,6 @@ function Page() {
                           Stage
                         </span>
                       </TableHead>
-                      <TableHead>
-                        <span className="flex items-center gap-1.5">
-                          <CalendarClock className="h-3.5 w-3.5 text-muted-foreground" />
-                          Created
-                        </span>
-                      </TableHead>
                       <TableHead className="text-right w-[80px]">Actions</TableHead>
                     </TableRow>
                   </TableHeader>
@@ -387,13 +375,22 @@ function Page() {
                         onClick={() => navigate({ to: "/cases/$caseId", params: { caseId: c.id } })}
                       >
                         <TableCell className="font-medium">
-                          <span className="flex items-center gap-1.5">
-                            <Hash className="h-3.5 w-3.5 text-muted-foreground" />
-                            {c.caseNumber}
-                          </span>
+                          <div className="min-w-0">
+                            <span className="flex items-center gap-1.5 font-medium">
+                              <Hash className="h-3.5 w-3.5 text-muted-foreground" />
+                              {c.caseNumber}
+                            </span>
+                            <p className="text-xs text-muted-foreground pl-5">{formatDisplayDate(c.createdAt)}</p>
+                          </div>
                         </TableCell>
-                        <TableCell>{c.requestNumber}</TableCell>
-                        <TableCell>{customerName.get(c.customerId) ?? "—"}</TableCell>
+                        <TableCell>
+                          <div className="min-w-0">
+                            <p className="truncate">{customerName.get(c.customerId) ?? "—"}</p>
+                            {c.requestNumber && c.requestNumber !== "NA" && (
+                              <p className="truncate text-xs text-muted-foreground">{c.requestNumber}</p>
+                            )}
+                          </div>
+                        </TableCell>
                         <TableCell>
                           <div className="min-w-0">
                             <p className="truncate">{bankName.get(c.bankId) ?? "—"}</p>
@@ -429,7 +426,6 @@ function Page() {
                             )}
                           </Badge>
                         </TableCell>
-                        <TableCell>{formatDisplayDate(c.createdAt)}</TableCell>
                         <TableCell className="text-right">{renderActions(c)}</TableCell>
                       </TableRow>
                     ))}

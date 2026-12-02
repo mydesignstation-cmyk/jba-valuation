@@ -155,12 +155,10 @@ function Page() {
                   <TableHeader>
                     <TableRow>
                       <TableHead>Case Number</TableHead>
-                      <TableHead>Request Number</TableHead>
                       <TableHead>Customer</TableHead>
                       <TableHead>Bank</TableHead>
                       <TableHead>Site Engineer</TableHead>
                       <TableHead>Stage</TableHead>
-                      <TableHead>Created</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -170,9 +168,20 @@ function Page() {
                         className="cursor-pointer hover:bg-muted/50"
                         onClick={() => navigate({ to: "/cases/$caseId", params: { caseId: c.id } })}
                       >
-                        <TableCell className="font-medium">{c.caseNumber}</TableCell>
-                        <TableCell>{c.requestNumber}</TableCell>
-                        <TableCell>{customerName.get(c.customerId) ?? "—"}</TableCell>
+                        <TableCell className="font-medium">
+                          <div className="min-w-0">
+                            <p className="font-medium">{c.caseNumber}</p>
+                            <p className="text-xs text-muted-foreground">{formatDisplayDate(c.createdAt)}</p>
+                          </div>
+                        </TableCell>
+                        <TableCell>
+                          <div className="min-w-0">
+                            <p className="truncate">{customerName.get(c.customerId) ?? "—"}</p>
+                            {c.requestNumber && c.requestNumber !== "NA" && (
+                              <p className="truncate text-xs text-muted-foreground">{c.requestNumber}</p>
+                            )}
+                          </div>
+                        </TableCell>
                         <TableCell>
                           <div className="min-w-0">
                             <p className="truncate">{bankName.get(c.bankId) ?? "—"}</p>
@@ -192,7 +201,6 @@ function Page() {
                             {stageLabels[c.stage]}
                           </Badge>
                         </TableCell>
-                        <TableCell>{formatDisplayDate(c.createdAt)}</TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
