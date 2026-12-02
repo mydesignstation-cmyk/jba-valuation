@@ -122,13 +122,12 @@ function Page() {
           ))}
         </div>
 
-        {/* Desktop: full table — kept simple (case, request, stage, created) */}
         <div className="hidden rounded-md border md:block">
-          <Table>
+          <Table className="w-full table-fixed">
             <TableHeader>
               <TableRow>
-                <TableHead className="w-[160px]">Case Number</TableHead>
-                <TableHead className="w-[150px]">Stage</TableHead>
+                <TableHead className="w-[30%]">Case Number</TableHead>
+                <TableHead className="w-[70%]">Stage</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>

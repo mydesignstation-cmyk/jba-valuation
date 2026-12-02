@@ -148,29 +148,28 @@ function Page() {
 
         {/* Desktop: full table */}
         <div className="hidden rounded-md border md:block">
-          <Table>
+          <Table className="w-full table-fixed">
             <TableHeader>
               <TableRow>
-                <TableHead className="w-[180px]">
+                <TableHead className="w-[18%]">
                   <span className="flex items-center gap-1.5">
                     <Hash className="h-3.5 w-3.5 text-muted-foreground" />
                     Case Number
                   </span>
                 </TableHead>
-                <TableHead className="w-[200px]">
+                <TableHead className="w-[25%]">
                   <span className="flex items-center gap-1.5">
                     <UserIcon className="h-3.5 w-3.5 text-muted-foreground" />
                     Customer
                   </span>
                 </TableHead>
-                <TableHead className="w-[180px]">
+                <TableHead className="w-[25%]">
                   <span className="flex items-center gap-1.5">
                     <Landmark className="h-3.5 w-3.5 text-muted-foreground" />
                     Bank
                   </span>
                 </TableHead>
-
-                <TableHead className="w-[150px]">
+                <TableHead className="w-[32%]">
                   <span className="flex items-center gap-1.5">
                     <Activity className="h-3.5 w-3.5 text-muted-foreground" />
                     Stage

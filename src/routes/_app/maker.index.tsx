@@ -151,14 +151,14 @@ function Page() {
 
               {/* Desktop: full table */}
               <div className="hidden rounded-md border md:block">
-                <Table>
+                <Table className="w-full table-fixed">
                   <TableHeader>
                     <TableRow>
-                      <TableHead className="w-[160px]">Case Number</TableHead>
-                      <TableHead className="w-[200px]">Customer</TableHead>
-                      <TableHead className="w-[180px]">Bank</TableHead>
-                      <TableHead className="w-[150px]">Site Engineer</TableHead>
-                      <TableHead className="w-[150px]">Stage</TableHead>
+                      <TableHead className="w-[18%]">Case Number</TableHead>
+                      <TableHead className="w-[22%]">Customer</TableHead>
+                      <TableHead className="w-[22%]">Bank</TableHead>
+                      <TableHead className="w-[19%]">Site Engineer</TableHead>
+                      <TableHead className="w-[19%]">Stage</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
