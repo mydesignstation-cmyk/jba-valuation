@@ -179,14 +179,18 @@ function Page() {
                             <p className="truncate text-xs text-muted-foreground">{branchName.get(c.branchId) ?? "—"}</p>
                           </div>
                         </TableCell>
-                        <TableCell>{engineerName.get(c.assignedEngineerId) ?? "—"}</TableCell>
+                        <TableCell>
+                          <div className="min-w-0">
+                            <p className="truncate">{engineerName.get(c.assignedEngineerId) ?? "—"}</p>
+                            {c.visitDate && (
+                              <p className="truncate text-xs text-muted-foreground">Visited: {formatDisplayDate(c.visitDate)}</p>
+                            )}
+                          </div>
+                        </TableCell>
                         <TableCell>
                           <Badge title={c.assignedByCheckerId ? `Checker: ${assignmentUserName.get(c.assignedByCheckerId) ?? "Unknown"}` : undefined} className={cn(stageColors[c.stage].bg, stageColors[c.stage].text, "border-0")}>
                             {stageLabels[c.stage]}
                           </Badge>
-                          {c.visitDate && (
-                            <p className="mt-0.5 text-xs text-muted-foreground">Visited: {formatDisplayDate(c.visitDate)}</p>
-                          )}
                         </TableCell>
                         <TableCell>{formatDisplayDate(c.createdAt)}</TableCell>
                       </TableRow>

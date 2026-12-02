@@ -278,7 +278,14 @@ function Page() {
                           </div>
                         </TableCell>
                         <TableCell>{(c as CheckerCase).customerName ?? "—"}</TableCell>
-                        <TableCell>{engineerName.get(c.assignedEngineerId) ?? "—"}</TableCell>
+                        <TableCell>
+                          <div className="min-w-0">
+                            <p className="truncate">{engineerName.get(c.assignedEngineerId) ?? "—"}</p>
+                            {c.visitDate && (
+                              <p className="truncate text-xs text-muted-foreground">Visited: {formatDisplayDate(c.visitDate)}</p>
+                            )}
+                          </div>
+                        </TableCell>
                         <TableCell>
                           <Badge title={c.assignedMakerId ? `Maker: ${assignmentUserName.get(c.assignedMakerId) ?? "Unknown"}` : undefined} className={cn(stageColors[c.stage].bg, stageColors[c.stage].text, "border-0")}>
                             {c.stage === "FIELD_VISIT_SUBMITTED" ? (
@@ -290,9 +297,6 @@ function Page() {
                               stageLabels[c.stage]
                             )}
                           </Badge>
-                          {c.visitDate && (
-                            <p className="mt-0.5 text-xs text-muted-foreground">Visited: {formatDisplayDate(c.visitDate)}</p>
-                          )}
                         </TableCell>
                         <TableCell>{formatDisplayDate(c.createdAt)}</TableCell>
                         <TableCell className="text-right">{renderActions(c)}</TableCell>

@@ -215,11 +215,15 @@ function Page() {
                     <Badge className={cn(stageColors[c.stage].bg, stageColors[c.stage].text, "border-0")}>
                       {stageLabels[c.stage]}
                     </Badge>
-                    {c.visitDate && (
-                      <p className="mt-0.5 text-xs text-muted-foreground">Visited: {formatDisplayDate(c.visitDate)}</p>
-                    )}
                   </TableCell>
-                  <TableCell>{formatDisplayDate(c.createdAt)}</TableCell>
+                  <TableCell>
+                    <div className="min-w-0">
+                      <p>{formatDisplayDate(c.createdAt)}</p>
+                      {c.visitDate && (
+                        <p className="text-xs text-muted-foreground">Visited: {formatDisplayDate(c.visitDate)}</p>
+                      )}
+                    </div>
+                  </TableCell>
                 </TableRow>
               ))}
             </TableBody>

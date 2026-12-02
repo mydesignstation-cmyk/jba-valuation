@@ -400,7 +400,14 @@ function Page() {
                             <p className="truncate text-xs text-muted-foreground">{branchName.get(c.branchId) ?? "—"}</p>
                           </div>
                         </TableCell>
-                        <TableCell>{engineerName.get(c.assignedEngineerId) ?? "—"}</TableCell>
+                        <TableCell>
+                          <div className="min-w-0">
+                            <p className="truncate">{engineerName.get(c.assignedEngineerId) ?? "—"}</p>
+                            {c.visitDate && (
+                              <p className="truncate text-xs text-muted-foreground">Visited: {formatDisplayDate(c.visitDate)}</p>
+                            )}
+                          </div>
+                        </TableCell>
                         <TableCell>
                           <Badge
                             title={[
@@ -421,9 +428,6 @@ function Page() {
                               stageLabels[c.stage]
                             )}
                           </Badge>
-                          {c.visitDate && (
-                            <p className="mt-0.5 text-xs text-muted-foreground">Visited: {formatDisplayDate(c.visitDate)}</p>
-                          )}
                         </TableCell>
                         <TableCell>{formatDisplayDate(c.createdAt)}</TableCell>
                         <TableCell className="text-right">{renderActions(c)}</TableCell>
