@@ -23,6 +23,9 @@ import { cn } from "@/lib/utils";
 import { formatDisplayDate } from "@/lib/date-format";
 import { getSessionToken } from "@/lib/auth-client";
 import { api_listUploaderDashboardCases } from "@/data/case.functions";
+import { api_listCustomers } from "@/data/customer.functions";
+import { api_listBanks } from "@/data/bank.functions";
+import { api_listBranches } from "@/data/branch.functions";
 import type { ValuationCase } from "@/types";
 
 export const Route = createFileRoute("/_app/uploader/")({
@@ -52,11 +55,27 @@ function Page() {
     },
   });
 
+  const { data: customers = [] } = useQuery({ queryKey: ["customers"], queryFn: api_listCustomers });
+  const { data: banks = [] } = useQuery({ queryKey: ["banks"], queryFn: api_listBanks });
+  const { data: branches = [] } = useQuery({ queryKey: ["branches"], queryFn: api_listBranches });
+
+  const customerName = useMemo(() => new Map(customers.map((c) => [c.id, c.name])), [customers]);
+  const customerPhone = useMemo(() => new Map(customers.map((c) => [c.id, c.contact])), [customers]);
+  const bankName = useMemo(() => new Map(banks.map((b) => [b.id, b.name])), [banks]);
+  const branchName = useMemo(() => new Map(branches.map((b) => [b.id, b.name])), [branches]);
+
   const filterAndSort = (list: ValuationCase[]) => {
     const term = search.toLowerCase();
     return list
       .filter((c) => {
-        const haystack = [c.caseNumber, c.requestNumber].join(" ").toLowerCase();
+        const haystack = [
+          c.caseNumber,
+          c.requestNumber,
+          customerName.get(c.customerId) ?? "",
+          customerPhone.get(c.customerId) ?? "",
+          bankName.get(c.bankId) ?? "",
+          branchName.get(c.branchId) ?? "",
+        ].join(" ").toLowerCase();
         return haystack.includes(term);
       })
       .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());

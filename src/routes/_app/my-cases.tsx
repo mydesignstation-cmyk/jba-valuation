@@ -67,6 +67,7 @@ function Page() {
   const { data: branches = [] } = useQuery({ queryKey: ["branches"], queryFn: api_listBranches });
 
   const customerName = useMemo(() => new Map(customers.map((c) => [c.id, c.name])), [customers]);
+  const customerPhone = useMemo(() => new Map(customers.map((c) => [c.id, c.contact])), [customers]);
   const bankName = useMemo(() => new Map(banks.map((b) => [b.id, b.name])), [banks]);
   const branchName = useMemo(() => new Map(branches.map((b) => [b.id, b.name])), [branches]);
 
@@ -78,6 +79,7 @@ function Page() {
           c.caseNumber,
           c.requestNumber,
           customerName.get(c.customerId) ?? "",
+          customerPhone.get(c.customerId) ?? "",
           bankName.get(c.bankId) ?? "",
           branchName.get(c.branchId) ?? "",
         ]
@@ -86,7 +88,7 @@ function Page() {
         return haystack.includes(term);
       })
       .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
-  }, [cases, search, customerName, bankName, branchName]);
+  }, [cases, search, customerName, customerPhone, bankName, branchName]);
 
   // Split the engineer's cases by whether their field visit is still pending.
   const pendingCases = useMemo(

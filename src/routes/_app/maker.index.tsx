@@ -69,6 +69,7 @@ function Page() {
   const assignmentUserName = useMemo(() => new Map(assignmentUsers.map((u) => [u.id, u.name])), [assignmentUsers]);
 
   const customerName = useMemo(() => new Map(customers.map((c) => [c.id, c.name])), [customers]);
+  const customerPhone = useMemo(() => new Map(customers.map((c) => [c.id, c.contact])), [customers]);
   const bankName = useMemo(() => new Map(banks.map((b) => [b.id, b.name])), [banks]);
   const branchName = useMemo(() => new Map(branches.map((b) => [b.id, b.name])), [branches]);
   const engineerName = useMemo(() => new Map(engineers.map((e) => [e.id, e.name])), [engineers]);
@@ -81,6 +82,7 @@ function Page() {
           c.caseNumber,
           c.requestNumber,
           customerName.get(c.customerId) ?? "",
+          customerPhone.get(c.customerId) ?? "",
           bankName.get(c.bankId) ?? "",
           branchName.get(c.branchId) ?? "",
           engineerName.get(c.assignedEngineerId) ?? "",
@@ -90,7 +92,7 @@ function Page() {
         return haystack.includes(term);
       })
       .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
-  }, [cases, search, customerName, bankName, branchName, engineerName]);
+  }, [cases, search, customerName, customerPhone, bankName, branchName, engineerName]);
 
   return (
     <div className="space-y-6">

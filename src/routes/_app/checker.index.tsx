@@ -42,6 +42,7 @@ import { stageLabels, stageBadgeVariant, stageColors } from "@/lib/case-format";
 import { cn } from "@/lib/utils";
 import { getSessionToken } from "@/lib/auth-client";
 import { api_listCheckerCases, api_assignMaker } from "@/data/case.functions";
+import { api_listCustomers } from "@/data/customer.functions";
 import { listSiteEngineers, listAssignmentUsers } from "@/services/user.service";
 import type { ValuationCase } from "@/types";
 
@@ -82,10 +83,17 @@ function Page() {
     queryFn: listSiteEngineers,
   });
 
+  const { data: customers = [] } = useQuery({
+    queryKey: ["customers"],
+    queryFn: api_listCustomers,
+  });
+
   const { data: assignmentUsers = [] } = useQuery({
     queryKey: ["assignment-users"],
     queryFn: listAssignmentUsers,
   });
+
+  const customerPhone = useMemo(() => new Map(customers.map((c) => [c.id, c.contact])), [customers]);
 
   const assignmentUserName = useMemo(() => new Map(assignmentUsers.map((u) => [u.id, u.name])), [assignmentUsers]);
 
@@ -100,6 +108,7 @@ function Page() {
           c.caseNumber,
           c.requestNumber,
           cc.customerName ?? "",
+          customerPhone.get(c.customerId) ?? "",
           cc.bankName ?? "",
           cc.branchName ?? "",
           engineerName.get(c.assignedEngineerId) ?? "",
@@ -109,7 +118,7 @@ function Page() {
         return haystack.includes(term);
       })
       .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
-  }, [cases, search, engineerName]);
+  }, [cases, search, engineerName, customerPhone]);
 
   const handleAssign = async (makerId: string) => {
     if (!assignCase) return;
