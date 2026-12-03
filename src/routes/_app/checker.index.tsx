@@ -95,9 +95,13 @@ function Page() {
     const term = search.toLowerCase();
     return cases
       .filter((c) => {
+        const cc = c as CheckerCase;
         const haystack = [
           c.caseNumber,
           c.requestNumber,
+          cc.customerName ?? "",
+          cc.bankName ?? "",
+          cc.branchName ?? "",
           engineerName.get(c.assignedEngineerId) ?? "",
         ]
           .join(" ")
