@@ -1,10 +1,18 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { Search } from "lucide-react";
+import { Search, SlidersHorizontal, X } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import {
   Table,
   TableBody,
@@ -37,6 +45,9 @@ export const Route = createFileRoute("/_app/uploader/")({
 function Page() {
   const navigate = useNavigate();
   const [search, setSearch] = useState("");
+  const [filterStage, setFilterStage] = useState("");
+  const [filterBank, setFilterBank] = useState("");
+  const [filterBranch, setFilterBranch] = useState("");
 
   const {
     data: cases = [],
@@ -64,6 +75,9 @@ function Page() {
   const bankName = useMemo(() => new Map(banks.map((b) => [b.id, b.name])), [banks]);
   const branchName = useMemo(() => new Map(branches.map((b) => [b.id, b.name])), [branches]);
 
+  const hasActiveFilters = !!(filterStage || filterBank || filterBranch);
+  const clearFilters = () => { setFilterStage(""); setFilterBank(""); setFilterBranch(""); };
+
   const filterAndSort = (list: ValuationCase[]) => {
     const term = search.toLowerCase();
     return list
@@ -76,7 +90,11 @@ function Page() {
           bankName.get(c.bankId) ?? "",
           branchName.get(c.branchId) ?? "",
         ].join(" ").toLowerCase();
-        return haystack.includes(term);
+        if (!haystack.includes(term)) return false;
+        if (filterStage && c.stage !== filterStage) return false;
+        if (filterBank && c.bankId !== filterBank) return false;
+        if (filterBranch && c.branchId !== filterBranch) return false;
+        return true;
       })
       .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
   };
@@ -84,12 +102,12 @@ function Page() {
   const pendingCases = useMemo(
     () => filterAndSort(cases.filter((c) => isUploaderCasePending(c.stage))),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [cases, search],
+    [cases, search, filterStage, filterBank, filterBranch, customerName, customerPhone, bankName, branchName],
   );
   const completedCases = useMemo(
     () => filterAndSort(cases.filter((c) => !isUploaderCasePending(c.stage))),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [cases, search],
+    [cases, search, filterStage, filterBank, filterBranch, customerName, customerPhone, bankName, branchName],
   );
 
   const renderList = (list: ValuationCase[], emptyMessage: string) => {
@@ -191,6 +209,38 @@ function Page() {
           <SearchInput placeholder="Search cases..." value={search} onValueChange={setSearch} />
         }
       />
+
+      {/* Filter bar */}
+      <div className="flex flex-wrap items-center gap-2">
+        <SlidersHorizontal className="h-4 w-4 shrink-0 text-muted-foreground" />
+        <Select value={filterStage} onValueChange={setFilterStage}>
+          <SelectTrigger className="h-8 w-[140px] text-xs"><SelectValue placeholder="Stage" /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="UPLOADER_PENDING">Uploader Pending</SelectItem>
+            <SelectItem value="COMPLETED">Completed</SelectItem>
+          </SelectContent>
+        </Select>
+        <Select value={filterBank} onValueChange={setFilterBank}>
+          <SelectTrigger className="h-8 w-[140px] text-xs"><SelectValue placeholder="Bank" /></SelectTrigger>
+          <SelectContent>
+            {banks.map((b) => <SelectItem key={b.id} value={b.id}>{b.name}</SelectItem>)}
+          </SelectContent>
+        </Select>
+        <Select value={filterBranch} onValueChange={setFilterBranch}>
+          <SelectTrigger className="h-8 w-[130px] text-xs"><SelectValue placeholder="Branch" /></SelectTrigger>
+          <SelectContent>
+            {branches.map((b) => <SelectItem key={b.id} value={b.id}>{b.name}</SelectItem>)}
+          </SelectContent>
+        </Select>
+        {(hasActiveFilters || search) && (
+          <span className="text-xs text-muted-foreground">Total: {pendingCases.length + completedCases.length}</span>
+        )}
+        {hasActiveFilters && (
+          <Button variant="ghost" size="sm" className="h-8 px-2 text-xs text-muted-foreground" onClick={clearFilters}>
+            <X className="mr-1 h-3 w-3" />Clear
+          </Button>
+        )}
+      </div>
 
       <Card>
         <CardHeader>

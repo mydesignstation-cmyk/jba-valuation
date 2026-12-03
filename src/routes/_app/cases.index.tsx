@@ -382,6 +382,9 @@ function Page() {
           </SelectContent>
         </Select>
 
+        {(hasActiveFilters || search) && (
+          <span className="text-xs text-muted-foreground">Total: {filteredCases.length}</span>
+        )}
         {hasActiveFilters && (
           <Button variant="ghost" size="sm" className="h-8 px-2 text-xs text-muted-foreground" onClick={clearFilters}>
             <X className="mr-1 h-3 w-3" />

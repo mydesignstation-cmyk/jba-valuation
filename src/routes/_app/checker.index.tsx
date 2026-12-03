@@ -10,6 +10,8 @@ import {
   Activity,
   CalendarClock,
   CheckCircle2,
+  SlidersHorizontal,
+  X,
 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -23,6 +25,13 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import {
   Table,
   TableBody,
@@ -43,6 +52,8 @@ import { cn } from "@/lib/utils";
 import { getSessionToken } from "@/lib/auth-client";
 import { api_listCheckerCases, api_assignMaker } from "@/data/case.functions";
 import { api_listCustomers } from "@/data/customer.functions";
+import { api_listBanks } from "@/data/bank.functions";
+import { api_listBranches } from "@/data/branch.functions";
 import { listSiteEngineers, listAssignmentUsers } from "@/services/user.service";
 import type { ValuationCase } from "@/types";
 
@@ -62,6 +73,10 @@ function Page() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [search, setSearch] = useState("");
+  const [filterStage, setFilterStage] = useState("");
+  const [filterBank, setFilterBank] = useState("");
+  const [filterBranch, setFilterBranch] = useState("");
+  const [filterEngineer, setFilterEngineer] = useState("");
   const [assignCase, setAssignCase] = useState<ValuationCase | null>(null);
   const [isAssigning, setIsAssigning] = useState(false);
 
@@ -88,16 +103,20 @@ function Page() {
     queryFn: api_listCustomers,
   });
 
+  const { data: banks = [] } = useQuery({ queryKey: ["banks"], queryFn: api_listBanks });
+  const { data: branches = [] } = useQuery({ queryKey: ["branches"], queryFn: api_listBranches });
+
   const { data: assignmentUsers = [] } = useQuery({
     queryKey: ["assignment-users"],
     queryFn: listAssignmentUsers,
   });
 
   const customerPhone = useMemo(() => new Map(customers.map((c) => [c.id, c.contact])), [customers]);
-
+  const engineerName = useMemo(() => new Map(engineers.map((e) => [e.id, e.name])), [engineers]);
   const assignmentUserName = useMemo(() => new Map(assignmentUsers.map((u) => [u.id, u.name])), [assignmentUsers]);
 
-  const engineerName = useMemo(() => new Map(engineers.map((e) => [e.id, e.name])), [engineers]);
+  const hasActiveFilters = !!(filterStage || filterBank || filterBranch || filterEngineer);
+  const clearFilters = () => { setFilterStage(""); setFilterBank(""); setFilterBranch(""); setFilterEngineer(""); };
 
   const filteredCases = useMemo(() => {
     const term = search.toLowerCase();
@@ -115,10 +134,15 @@ function Page() {
         ]
           .join(" ")
           .toLowerCase();
-        return haystack.includes(term);
+        if (!haystack.includes(term)) return false;
+        if (filterStage && c.stage !== filterStage) return false;
+        if (filterBank && c.bankId !== filterBank) return false;
+        if (filterBranch && c.branchId !== filterBranch) return false;
+        if (filterEngineer && c.assignedEngineerId !== filterEngineer) return false;
+        return true;
       })
       .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
-  }, [cases, search, engineerName, customerPhone]);
+  }, [cases, search, engineerName, customerPhone, filterStage, filterBank, filterBranch, filterEngineer]);
 
   const handleAssign = async (makerId: string) => {
     if (!assignCase) return;
@@ -180,6 +204,45 @@ function Page() {
           <SearchInput placeholder="Search cases..." value={search} onValueChange={setSearch} />
         }
       />
+
+      {/* Filter bar */}
+      <div className="flex flex-wrap items-center gap-2">
+        <SlidersHorizontal className="h-4 w-4 shrink-0 text-muted-foreground" />
+        <Select value={filterStage} onValueChange={setFilterStage}>
+          <SelectTrigger className="h-8 w-[140px] text-xs"><SelectValue placeholder="Stage" /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="FIELD_VISIT_SUBMITTED">Field Visit Submitted</SelectItem>
+            <SelectItem value="MAKER_ASSIGNED">Maker Assigned</SelectItem>
+            <SelectItem value="CHECKER_PENDING">Checker Pending</SelectItem>
+          </SelectContent>
+        </Select>
+        <Select value={filterBank} onValueChange={setFilterBank}>
+          <SelectTrigger className="h-8 w-[140px] text-xs"><SelectValue placeholder="Bank" /></SelectTrigger>
+          <SelectContent>
+            {banks.map((b) => <SelectItem key={b.id} value={b.id}>{b.name}</SelectItem>)}
+          </SelectContent>
+        </Select>
+        <Select value={filterBranch} onValueChange={setFilterBranch}>
+          <SelectTrigger className="h-8 w-[130px] text-xs"><SelectValue placeholder="Branch" /></SelectTrigger>
+          <SelectContent>
+            {branches.map((b) => <SelectItem key={b.id} value={b.id}>{b.name}</SelectItem>)}
+          </SelectContent>
+        </Select>
+        <Select value={filterEngineer} onValueChange={setFilterEngineer}>
+          <SelectTrigger className="h-8 w-[140px] text-xs"><SelectValue placeholder="Site Engineer" /></SelectTrigger>
+          <SelectContent>
+            {engineers.map((e) => <SelectItem key={e.id} value={e.id}>{e.name}</SelectItem>)}
+          </SelectContent>
+        </Select>
+        {(hasActiveFilters || search) && (
+          <span className="text-xs text-muted-foreground">Total: {filteredCases.length}</span>
+        )}
+        {hasActiveFilters && (
+          <Button variant="ghost" size="sm" className="h-8 px-2 text-xs text-muted-foreground" onClick={clearFilters}>
+            <X className="mr-1 h-3 w-3" />Clear
+          </Button>
+        )}
+      </div>
 
       <Card>
         <CardHeader>
