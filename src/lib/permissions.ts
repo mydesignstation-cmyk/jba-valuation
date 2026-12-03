@@ -8,6 +8,7 @@ import type { Role } from "@/types";
 export type Permission =
   | "dashboard.view"
   | "cases.view"
+  | "completedCases.view"
   | "cases.create"
   | "cases.update"
   | "cases.delete"
@@ -45,6 +46,7 @@ const SUPER_ADMIN_ONLY: Role[] = ["SUPER_ADMIN"];
 export const permissionRoles: Record<Permission, Role[]> = {
   "dashboard.view": ALL,
   "cases.view": ADMINS,
+  "completedCases.view": ["SUPER_ADMIN", "ADMIN", "MAKER", "CHECKER", "UPLOADER"],
   "cases.create": ADMINS,
   "cases.update": ADMINS,
   "cases.delete": SUPER_ADMIN_ONLY,

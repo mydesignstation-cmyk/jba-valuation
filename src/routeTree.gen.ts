@@ -29,6 +29,7 @@ import { Route as AppCasesIndexRouteImport } from './routes/_app/cases.index'
 import { Route as AppCasesNewRouteImport } from './routes/_app/cases.new'
 import { Route as AppCheckerIndexRouteImport } from './routes/_app/checker.index'
 import { Route as AppCheckerCaseIdRouteImport } from './routes/_app/checker.$caseId'
+import { Route as AppCompletedCasesRouteImport } from './routes/_app/completed-cases'
 import { Route as AppCustomersIndexRouteImport } from './routes/_app/customers.index'
 import { Route as AppMakerIndexRouteImport } from './routes/_app/maker.index'
 import { Route as AppMakerCaseIdRouteImport } from './routes/_app/maker.$caseId'
@@ -121,6 +122,11 @@ const AppCasesIndexRoute = AppCasesIndexRouteImport.update({
   path: '/cases/',
   getParentRoute: () => AppRouteRoute,
 } as any)
+const AppCompletedCasesRoute = AppCompletedCasesRouteImport.update({
+  id: '/completed-cases',
+  path: '/completed-cases',
+  getParentRoute: () => AppRouteRoute,
+} as any)
 const AppCasesNewRoute = AppCasesNewRouteImport.update({
   id: '/cases/new',
   path: '/cases/new',
@@ -194,6 +200,7 @@ export interface FileRoutesByFullPath {
   '/banks/': typeof AppBanksIndexRoute
   '/branches/': typeof AppBranchesIndexRoute
   '/cases/': typeof AppCasesIndexRoute
+  '/completed-cases': typeof AppCompletedCasesRoute
   '/checker/': typeof AppCheckerIndexRoute
   '/customers/': typeof AppCustomersIndexRoute
   '/maker/': typeof AppMakerIndexRoute
@@ -222,6 +229,7 @@ export interface FileRoutesByTo {
   '/banks': typeof AppBanksIndexRoute
   '/branches': typeof AppBranchesIndexRoute
   '/cases': typeof AppCasesIndexRoute
+  '/completed-cases': typeof AppCompletedCasesRoute
   '/checker': typeof AppCheckerIndexRoute
   '/customers': typeof AppCustomersIndexRoute
   '/maker': typeof AppMakerIndexRoute
@@ -252,6 +260,7 @@ export interface FileRoutesById {
   '/_app/banks/': typeof AppBanksIndexRoute
   '/_app/branches/': typeof AppBranchesIndexRoute
   '/_app/cases/': typeof AppCasesIndexRoute
+  '/_app/completed-cases': typeof AppCompletedCasesRoute
   '/_app/checker/': typeof AppCheckerIndexRoute
   '/_app/customers/': typeof AppCustomersIndexRoute
   '/_app/maker/': typeof AppMakerIndexRoute
@@ -282,6 +291,7 @@ export interface FileRouteTypes {
     | '/banks/'
     | '/branches/'
     | '/cases/'
+    | '/completed-cases'
     | '/checker/'
     | '/customers/'
     | '/maker/'
@@ -310,6 +320,7 @@ export interface FileRouteTypes {
     | '/banks'
     | '/branches'
     | '/cases'
+    | '/completed-cases'
     | '/checker'
     | '/customers'
     | '/maker'
@@ -339,6 +350,7 @@ export interface FileRouteTypes {
     | '/_app/banks/'
     | '/_app/branches/'
     | '/_app/cases/'
+    | '/_app/completed-cases'
     | '/_app/checker/'
     | '/_app/customers/'
     | '/_app/maker/'
@@ -486,6 +498,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppCasesNewRouteImport
       parentRoute: typeof AppRouteRoute
     }
+    '/_app/completed-cases': {
+      id: '/_app/completed-cases'
+      path: '/completed-cases'
+      fullPath: '/completed-cases'
+      preLoaderRoute: typeof AppCompletedCasesRouteImport
+      parentRoute: typeof AppRouteRoute
+    }
     '/_app/checker/': {
       id: '/_app/checker/'
       path: '/checker'
@@ -566,6 +585,7 @@ interface AppRouteRouteChildren {
   AppBanksIndexRoute: typeof AppBanksIndexRoute
   AppBranchesIndexRoute: typeof AppBranchesIndexRoute
   AppCasesIndexRoute: typeof AppCasesIndexRoute
+  AppCompletedCasesRoute: typeof AppCompletedCasesRoute
   AppCheckerIndexRoute: typeof AppCheckerIndexRoute
   AppCustomersIndexRoute: typeof AppCustomersIndexRoute
   AppMakerIndexRoute: typeof AppMakerIndexRoute
@@ -588,6 +608,7 @@ const AppRouteRouteChildren: AppRouteRouteChildren = {
   AppBanksIndexRoute: AppBanksIndexRoute,
   AppBranchesIndexRoute: AppBranchesIndexRoute,
   AppCasesIndexRoute: AppCasesIndexRoute,
+  AppCompletedCasesRoute: AppCompletedCasesRoute,
   AppCheckerIndexRoute: AppCheckerIndexRoute,
   AppCustomersIndexRoute: AppCustomersIndexRoute,
   AppMakerIndexRoute: AppMakerIndexRoute,

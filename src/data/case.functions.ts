@@ -24,8 +24,10 @@ import {
   api_markUploadCompleted as db_markUploadCompleted,
   api_holdCase as db_holdCase,
   api_resumeCase as db_resumeCase,
+  api_listCompletedCases as db_listCompletedCases,
 } from "@/server/api.server";
 import type { ValuationCase } from "@/types";
+import type { CompletedCase } from "@/server/api.server";
 
 type CreateCaseInput = {
   requestNumber: string;
@@ -252,4 +254,13 @@ export function api_holdCase(token: string, caseId: string): Promise<ValuationCa
 /** Resume a held case to the exact stage it had before Hold. */
 export function api_resumeCase(token: string, caseId: string): Promise<ValuationCase> {
   return resumeCaseFn({ data: { token, caseId } });
+}
+
+const listCompletedCasesFn = createServerFn({ method: "GET" }).handler(() =>
+  db_listCompletedCases(),
+);
+
+/** All completed cases with FMV, area, city, address, and completed date. */
+export function api_listCompletedCases(): Promise<CompletedCase[]> {
+  return listCompletedCasesFn();
 }

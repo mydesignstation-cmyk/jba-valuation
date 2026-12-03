@@ -825,6 +825,48 @@ export async function api_listCases(): Promise<ValuationCase[]> {
   }
 }
 
+export interface CompletedCase extends ValuationCase {
+  fairMarketValue?: string | undefined;
+  adoptedArea?: string | undefined;
+  city?: string | undefined;
+  propertyAddress?: string | undefined;
+  completedAt: string;
+}
+
+export async function api_listCompletedCases(): Promise<CompletedCase[]> {
+  try {
+    const rows = await getDb()
+      .select({
+        case: cases,
+        visitDate: fieldVisits.visit_date,
+        fairMarketValue: makerValuations.fair_market_value,
+        adoptedArea: makerValuations.adopted_area,
+        city: makerValuations.location,
+        propertyAddress: makerValuations.address,
+      })
+      .from(cases)
+      .leftJoin(fieldVisits, eq(fieldVisits.case_id, cases.id))
+      .leftJoin(makerValuations, eq(makerValuations.case_id, cases.id))
+      .where(eq(cases.stage, "COMPLETED"))
+      .orderBy(desc(cases.updated_at));
+    return rows.map((r) => {
+      const base = mapCaseRow(r.case, r.visitDate);
+      const result: CompletedCase = {
+        ...base,
+        completedAt: base.updatedAt,
+      };
+      if (r.fairMarketValue != null) result.fairMarketValue = r.fairMarketValue;
+      if (r.adoptedArea != null) result.adoptedArea = r.adoptedArea;
+      if (r.city != null) result.city = r.city;
+      if (r.propertyAddress != null) result.propertyAddress = r.propertyAddress;
+      return result;
+    });
+  } catch (error) {
+    console.error("Failed to list completed cases:", error);
+    throw new Error("Failed to load completed cases from database");
+  }
+}
+
 export async function api_getCase(id: string): Promise<ValuationCase | undefined> {
   try {
     const rows = await getDb().select().from(cases).where(eq(cases.id, id)).limit(1);

@@ -9,6 +9,7 @@ import {
   Landmark,
   GitBranch,
   Users,
+  CheckCircle2,
 } from "lucide-react";
 import type { LinkProps } from "@tanstack/react-router";
 import type { Permission } from "@/lib/permissions";
@@ -36,6 +37,7 @@ export const navigation: NavGroup[] = [
     label: "Workflow",
     items: [
       { title: "Cases", to: "/cases", icon: FolderKanban, permission: "cases.view" },
+      { title: "Completed Cases", to: "/completed-cases", icon: CheckCircle2, permission: "completedCases.view" },
       // The four role-scoped queues all read simply "My Cases" in the sidebar.
       // Each role only ever sees one of these (gated by permission), and users
       // already know their own role, so a single standard label is clearer than
