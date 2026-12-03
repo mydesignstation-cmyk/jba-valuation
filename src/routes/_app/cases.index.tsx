@@ -15,6 +15,8 @@ import {
   Activity,
   CalendarClock,
   CheckCircle2,
+  SlidersHorizontal,
+  X,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -24,6 +26,13 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import {
   Table,
   TableBody,
@@ -72,6 +81,12 @@ function Page() {
   const canDelete = can(user?.role, "cases.delete");
   const navigate = useNavigate();
   const [search, setSearch] = useState("");
+  const [filterStage, setFilterStage] = useState("");
+  const [filterBank, setFilterBank] = useState("");
+  const [filterBranch, setFilterBranch] = useState("");
+  const [filterEngineer, setFilterEngineer] = useState("");
+  const [filterMaker, setFilterMaker] = useState("");
+  const [filterChecker, setFilterChecker] = useState("");
   const [formOpen, setFormOpen] = useState(false);
   const [editingCase, setEditingCase] = useState<ValuationCase | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -107,6 +122,9 @@ function Page() {
     () => new Map(assignmentUsers.map((u) => [u.id, u.name])),
     [assignmentUsers],
   );
+
+  const makers = useMemo(() => assignmentUsers.filter((u) => u.role === "MAKER"), [assignmentUsers]);
+  const checkers = useMemo(() => assignmentUsers.filter((u) => u.role === "CHECKER"), [assignmentUsers]);
 
   const customerName = useMemo(() => new Map(customers.map((c) => [c.id, c.name])), [customers]);
   const customerPhone = useMemo(() => new Map(customers.map((c) => [c.id, c.contact])), [customers]);
@@ -232,6 +250,17 @@ function Page() {
     </div>
   );
 
+  const hasActiveFilters = !!(filterStage || filterBank || filterBranch || filterEngineer || filterMaker || filterChecker);
+
+  const clearFilters = () => {
+    setFilterStage("");
+    setFilterBank("");
+    setFilterBranch("");
+    setFilterEngineer("");
+    setFilterMaker("");
+    setFilterChecker("");
+  };
+
   const filteredCases = useMemo(() => {
     const term = search.toLowerCase();
     return cases
@@ -247,10 +276,17 @@ function Page() {
         ]
           .join(" ")
           .toLowerCase();
-        return haystack.includes(term);
+        if (!haystack.includes(term)) return false;
+        if (filterStage && c.stage !== filterStage) return false;
+        if (filterBank && c.bankId !== filterBank) return false;
+        if (filterBranch && c.branchId !== filterBranch) return false;
+        if (filterEngineer && c.assignedEngineerId !== filterEngineer) return false;
+        if (filterMaker && c.assignedMakerId !== filterMaker) return false;
+        if (filterChecker && c.assignedByCheckerId !== filterChecker) return false;
+        return true;
       })
       .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
-  }, [cases, search, customerName, customerPhone, bankName, branchName, engineerName]);
+  }, [cases, search, customerName, customerPhone, bankName, branchName, engineerName, filterStage, filterBank, filterBranch, filterEngineer, filterMaker, filterChecker]);
 
   return (
     <div className="space-y-6">
@@ -267,6 +303,92 @@ function Page() {
           </>
         }
       />
+
+      {/* Filter bar */}
+      <div className="flex flex-wrap items-center gap-2">
+        <SlidersHorizontal className="h-4 w-4 shrink-0 text-muted-foreground" />
+        <Select value={filterStage} onValueChange={setFilterStage}>
+          <SelectTrigger className="h-8 w-[140px] text-xs">
+            <SelectValue placeholder="Stage" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="CREATED">Created</SelectItem>
+            <SelectItem value="ASSIGNED">Assigned</SelectItem>
+            <SelectItem value="FIELD_VISIT_PENDING">Field Visit Pending</SelectItem>
+            <SelectItem value="FIELD_VISIT_SUBMITTED">Field Visit Submitted</SelectItem>
+            <SelectItem value="HOLD">On Hold</SelectItem>
+            <SelectItem value="MAKER_ASSIGNED">Maker Assigned</SelectItem>
+            <SelectItem value="MAKER_PENDING">Maker Pending</SelectItem>
+            <SelectItem value="MAKER_COMPLETED">Maker Completed</SelectItem>
+            <SelectItem value="CHECKER_PENDING">Checker Pending</SelectItem>
+            <SelectItem value="CHECKER_COMPLETED">Checker Completed</SelectItem>
+            <SelectItem value="UPLOADER_PENDING">Uploader Pending</SelectItem>
+            <SelectItem value="COMPLETED">Completed</SelectItem>
+          </SelectContent>
+        </Select>
+
+        <Select value={filterBank} onValueChange={setFilterBank}>
+          <SelectTrigger className="h-8 w-[140px] text-xs">
+            <SelectValue placeholder="Bank" />
+          </SelectTrigger>
+          <SelectContent>
+            {banks.map((b) => (
+              <SelectItem key={b.id} value={b.id}>{b.name}</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+
+        <Select value={filterBranch} onValueChange={setFilterBranch}>
+          <SelectTrigger className="h-8 w-[130px] text-xs">
+            <SelectValue placeholder="Branch" />
+          </SelectTrigger>
+          <SelectContent>
+            {branches.map((b) => (
+              <SelectItem key={b.id} value={b.id}>{b.name}</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+
+        <Select value={filterEngineer} onValueChange={setFilterEngineer}>
+          <SelectTrigger className="h-8 w-[140px] text-xs">
+            <SelectValue placeholder="Site Engineer" />
+          </SelectTrigger>
+          <SelectContent>
+            {engineers.map((e) => (
+              <SelectItem key={e.id} value={e.id}>{e.name}</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+
+        <Select value={filterMaker} onValueChange={setFilterMaker}>
+          <SelectTrigger className="h-8 w-[130px] text-xs">
+            <SelectValue placeholder="Maker" />
+          </SelectTrigger>
+          <SelectContent>
+            {makers.map((m) => (
+              <SelectItem key={m.id} value={m.id}>{m.name}</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+
+        <Select value={filterChecker} onValueChange={setFilterChecker}>
+          <SelectTrigger className="h-8 w-[130px] text-xs">
+            <SelectValue placeholder="Checker" />
+          </SelectTrigger>
+          <SelectContent>
+            {checkers.map((ch) => (
+              <SelectItem key={ch.id} value={ch.id}>{ch.name}</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+
+        {hasActiveFilters && (
+          <Button variant="ghost" size="sm" className="h-8 px-2 text-xs text-muted-foreground" onClick={clearFilters}>
+            <X className="mr-1 h-3 w-3" />
+            Clear
+          </Button>
+        )}
+      </div>
 
       <Card>
         <CardHeader>
