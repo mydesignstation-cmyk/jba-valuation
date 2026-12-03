@@ -135,17 +135,28 @@ export async function api_listMakers(): Promise<User[]> {
             AND banned IS NOT TRUE
           ORDER BY name`,
     );
-
     const rows = result as unknown as NeonAuthUserRow[];
-    return rows.map((row) => ({
-      id: row.id,
-      name: row.name ?? row.email,
-      email: row.email,
-      role: "MAKER" as const,
-    }));
+    return rows.map((row) => ({ id: row.id, name: row.name ?? row.email, email: row.email, role: "MAKER" as const }));
   } catch (error) {
     console.error("Failed to list makers:", error);
     throw new Error("Failed to load makers from database");
+  }
+}
+
+export async function api_listUploaders(): Promise<User[]> {
+  try {
+    const result = await getDb().execute(
+      sql`SELECT id, name, email
+          FROM neon_auth."user"
+          WHERE role = 'UPLOADER'
+            AND banned IS NOT TRUE
+          ORDER BY name`,
+    );
+    const rows = result as unknown as NeonAuthUserRow[];
+    return rows.map((row) => ({ id: row.id, name: row.name ?? row.email, email: row.email, role: "UPLOADER" as const }));
+  } catch (error) {
+    console.error("Failed to list uploaders:", error);
+    throw new Error("Failed to load uploaders from database");
   }
 }
 

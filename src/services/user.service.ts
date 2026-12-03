@@ -3,6 +3,7 @@ import {
   api_listSiteEngineers,
   api_getSiteEngineer,
   api_listMakers,
+  api_listUploaders,
   api_listAssignmentUsers,
   api_getMaker,
   api_getChecker,
@@ -32,6 +33,10 @@ export async function listAssignmentUsers(): Promise<User[]> {
 
 export async function listMakers(): Promise<User[]> {
   return api_listMakers();
+}
+
+export async function listUploaders(): Promise<User[]> {
+  return api_listUploaders();
 }
 
 export async function getMaker(id: string): Promise<User | undefined> {

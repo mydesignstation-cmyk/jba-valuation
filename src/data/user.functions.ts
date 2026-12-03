@@ -13,6 +13,7 @@ import {
   api_listSiteEngineers as db_listSiteEngineers,
   api_getSiteEngineer as db_getSiteEngineer,
   api_listMakers as db_listMakers,
+  api_listUploaders as db_listUploaders,
   api_listAssignmentUsers as db_listAssignmentUsers,
   api_getMaker as db_getMaker,
   api_getChecker as db_getChecker,
@@ -30,6 +31,8 @@ const getSiteEngineerFn = createServerFn({ method: "GET" })
 const listAssignmentUsersFn = createServerFn({ method: "GET" }).handler(() => db_listAssignmentUsers());
 
 const listMakersFn = createServerFn({ method: "GET" }).handler(() => db_listMakers());
+
+const listUploadersFn = createServerFn({ method: "GET" }).handler(() => db_listUploaders());
 
 const getMakerFn = createServerFn({ method: "GET" })
   .validator((id: string) => id)
@@ -62,6 +65,11 @@ export function api_listAssignmentUsers(): Promise<User[]> {
 /** Real Neon Auth users with the MAKER role (for the Assign Maker picker). */
 export function api_listMakers(): Promise<User[]> {
   return listMakersFn();
+}
+
+/** Real Neon Auth users with the UPLOADER role. */
+export function api_listUploaders(): Promise<User[]> {
+  return listUploadersFn();
 }
 
 /** Resolve a single MAKER user by id (for showing the assigned Maker's name). */

@@ -54,7 +54,7 @@ import { api_listCheckerCases, api_assignMaker } from "@/data/case.functions";
 import { api_listCustomers } from "@/data/customer.functions";
 import { api_listBanks } from "@/data/bank.functions";
 import { api_listBranches } from "@/data/branch.functions";
-import { listSiteEngineers, listAssignmentUsers } from "@/services/user.service";
+import { listSiteEngineers, listAssignmentUsers, listMakers, listUploaders } from "@/services/user.service";
 import type { ValuationCase } from "@/types";
 
 type CheckerCase = ValuationCase & {
@@ -77,6 +77,8 @@ function Page() {
   const [filterBank, setFilterBank] = useState("");
   const [filterBranch, setFilterBranch] = useState("");
   const [filterEngineer, setFilterEngineer] = useState("");
+  const [filterMaker, setFilterMaker] = useState("");
+  const [filterUploader, setFilterUploader] = useState("");
   const [assignCase, setAssignCase] = useState<ValuationCase | null>(null);
   const [isAssigning, setIsAssigning] = useState(false);
 
@@ -111,12 +113,15 @@ function Page() {
     queryFn: listAssignmentUsers,
   });
 
+  const { data: uploaders = [] } = useQuery({ queryKey: ["uploaders"], queryFn: listUploaders });
+
+  const makersList = useMemo(() => assignmentUsers.filter((u) => u.role === "MAKER"), [assignmentUsers]);
   const customerPhone = useMemo(() => new Map(customers.map((c) => [c.id, c.contact])), [customers]);
   const engineerName = useMemo(() => new Map(engineers.map((e) => [e.id, e.name])), [engineers]);
   const assignmentUserName = useMemo(() => new Map(assignmentUsers.map((u) => [u.id, u.name])), [assignmentUsers]);
 
-  const hasActiveFilters = !!(filterStage || filterBank || filterBranch || filterEngineer);
-  const clearFilters = () => { setFilterStage(""); setFilterBank(""); setFilterBranch(""); setFilterEngineer(""); };
+  const hasActiveFilters = !!(filterStage || filterBank || filterBranch || filterEngineer || filterMaker || filterUploader);
+  const clearFilters = () => { setFilterStage(""); setFilterBank(""); setFilterBranch(""); setFilterEngineer(""); setFilterMaker(""); setFilterUploader(""); };
 
   const filteredCases = useMemo(() => {
     const term = search.toLowerCase();
@@ -139,10 +144,12 @@ function Page() {
         if (filterBank && c.bankId !== filterBank) return false;
         if (filterBranch && c.branchId !== filterBranch) return false;
         if (filterEngineer && c.assignedEngineerId !== filterEngineer) return false;
+        if (filterMaker && c.assignedMakerId !== filterMaker) return false;
+        if (filterUploader && c.uploadedById !== filterUploader) return false;
         return true;
       })
       .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
-  }, [cases, search, engineerName, customerPhone, filterStage, filterBank, filterBranch, filterEngineer]);
+  }, [cases, search, engineerName, customerPhone, filterStage, filterBank, filterBranch, filterEngineer, filterMaker, filterUploader]);
 
   const handleAssign = async (makerId: string) => {
     if (!assignCase) return;
@@ -213,7 +220,11 @@ function Page() {
           <SelectContent>
             <SelectItem value="FIELD_VISIT_SUBMITTED">Field Visit Submitted</SelectItem>
             <SelectItem value="MAKER_ASSIGNED">Maker Assigned</SelectItem>
+            <SelectItem value="MAKER_PENDING">Maker Pending</SelectItem>
+            <SelectItem value="MAKER_COMPLETED">Maker Completed</SelectItem>
             <SelectItem value="CHECKER_PENDING">Checker Pending</SelectItem>
+            <SelectItem value="CHECKER_COMPLETED">Checker Completed</SelectItem>
+            <SelectItem value="HOLD">On Hold</SelectItem>
           </SelectContent>
         </Select>
         <Select value={filterBank} onValueChange={setFilterBank}>
@@ -232,6 +243,18 @@ function Page() {
           <SelectTrigger className="h-8 w-[140px] text-xs"><SelectValue placeholder="Site Engineer" /></SelectTrigger>
           <SelectContent>
             {engineers.map((e) => <SelectItem key={e.id} value={e.id}>{e.name}</SelectItem>)}
+          </SelectContent>
+        </Select>
+        <Select value={filterMaker} onValueChange={setFilterMaker}>
+          <SelectTrigger className="h-8 w-[130px] text-xs"><SelectValue placeholder="Maker" /></SelectTrigger>
+          <SelectContent>
+            {makersList.map((m) => <SelectItem key={m.id} value={m.id}>{m.name}</SelectItem>)}
+          </SelectContent>
+        </Select>
+        <Select value={filterUploader} onValueChange={setFilterUploader}>
+          <SelectTrigger className="h-8 w-[130px] text-xs"><SelectValue placeholder="Uploader" /></SelectTrigger>
+          <SelectContent>
+            {uploaders.map((u) => <SelectItem key={u.id} value={u.id}>{u.name}</SelectItem>)}
           </SelectContent>
         </Select>
         {(hasActiveFilters || search) && (
