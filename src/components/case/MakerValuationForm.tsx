@@ -792,7 +792,11 @@ export function MakerValuationForm({
       </CardHeader>
       <CardContent>
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-8">
+          <form onSubmit={form.handleSubmit(handleSubmit, (errors) => {
+              const fields = Object.keys(errors).join(", ");
+              console.error("Zod validation errors:", errors);
+              toast.error(`Validation failed on: ${fields}`);
+            })} className="space-y-8">
             <div className="border-b-2 border-gray-200 pb-6">
               <h3 className="font-semibold text-base mb-4">Basic Details</h3>
               <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
