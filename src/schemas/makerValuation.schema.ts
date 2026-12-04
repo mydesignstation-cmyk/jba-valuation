@@ -199,7 +199,7 @@ export const createMakerValuationSchema = z.object({
     .refine((value) => Number.isFinite(Number(value)) && Number(value) >= 50 && Number(value) <= 100, "Enter a percentage between 50 and 100"),
   distressValue: z.string().optional(),
   govtReadyReckonerRatePerSqMtr: z.string().min(1, "This field is required"),
-  govtReadyReckonerRatePerSqFt: z.string().min(1, "This field is required"),
+  govtReadyReckonerRatePerSqFt: z.string().optional().or(z.literal("")),
   govtValue: z.string().optional(),
   rentRangePerMonth: z.string().min(1, "This field is required"),
   // Remarks Section
