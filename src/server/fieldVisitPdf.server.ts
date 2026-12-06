@@ -98,12 +98,19 @@ class ReportWriter {
     this.y = PAGE_HEIGHT - MARGIN;
   }
 
+  /** Perf instrumentation (ms) for [FIELD-VISIT-PDF] logs. */
+  perf = { fontsMs: 0, logoMs: 0 };
+
   static async create(): Promise<ReportWriter> {
+    const t0 = performance.now();
     const doc = await PDFDocument.create();
     const font = await doc.embedFont(StandardFonts.Helvetica);
     const bold = await doc.embedFont(StandardFonts.HelveticaBold);
+    const t1 = performance.now();
     const writer = new ReportWriter(doc, font, bold);
     await writer.initLogoWatermark();
+    writer.perf.fontsMs = t1 - t0;
+    writer.perf.logoMs = performance.now() - t1;
     return writer;
   }
 
@@ -299,6 +306,7 @@ export async function buildFieldVisitPdf(
   visit: FieldVisit,
   header: FieldVisitPdfHeader,
 ): Promise<Uint8Array> {
+  const tBuildStart = performance.now();
   const writer = await ReportWriter.create();
 
   // Apply watermark to first page
@@ -400,5 +408,13 @@ export async function buildFieldVisitPdf(
     { label: "Submitted", value: submittedOn },
   ]);
 
-  return writer.toBytes();
+  const tLayoutEnd = performance.now();
+  const bytes = await writer.toBytes();
+  const tSaveEnd = performance.now();
+  console.info(
+    `[FIELD-VISIT-PDF] BUILD fontsMs=${writer.perf.fontsMs.toFixed(1)} logoMs=${writer.perf.logoMs.toFixed(1)} ` +
+      `layoutMs=${(tLayoutEnd - tBuildStart - writer.perf.fontsMs - writer.perf.logoMs).toFixed(1)} ` +
+      `saveMs=${(tSaveEnd - tLayoutEnd).toFixed(1)} buildTotalMs=${(tSaveEnd - tBuildStart).toFixed(1)}`,
+  );
+  return bytes;
 }

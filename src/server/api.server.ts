@@ -2205,6 +2205,9 @@ export interface FieldVisitPdfResult {
   base64: string;
 }
 
+/** Per-instance count of Field Visit PDFs generated (resets on cold start). */
+let fieldVisitPdfGenerationCount = 0;
+
 /**
  * Generate a Field Visit PDF on demand from the LATEST saved data in Neon.
  *
@@ -2219,6 +2222,8 @@ export interface FieldVisitPdfResult {
  * so the PDF is only ever produced for a submitted visit.
  */
 export async function api_getFieldVisitPdf(caseId: string): Promise<FieldVisitPdfResult> {
+  // [FIELD-VISIT-PDF] perf instrumentation (no case/customer data logged).
+  const tStart = performance.now();
   try {
     // Latest Field Visit for the case (case_id is UNIQUE).
     const visitRows = await getDb()
@@ -2248,10 +2253,12 @@ export async function api_getFieldVisitPdf(caseId: string): Promise<FieldVisitPd
     ]);
     const customerRow = customerRows[0];
     const bankRow = bankRows[0];
+    const tDbEnd = performance.now();
 
     // Look up the engineer who submitted the visit for audit purposes.
     const engineer = await api_getUser(visit.engineerId);
     const engineerName = engineer?.name ?? "Unknown";
+    const tEngineerEnd = performance.now();
 
     const bytes = await buildFieldVisitPdf(visit, {
       caseNumber: caseRow.case_number,
@@ -2262,8 +2269,19 @@ export async function api_getFieldVisitPdf(caseId: string): Promise<FieldVisitPd
       engineerName,
     });
 
+    const tPdfEnd = performance.now();
+
     // Base64-encode for JSON transport (createServerFn is JSON-only).
     const base64 = bytesToBase64(bytes);
+    const tBase64End = performance.now();
+
+    fieldVisitPdfGenerationCount += 1;
+    console.info(
+      `[FIELD-VISIT-PDF] GENERATED dbMs=${(tDbEnd - tStart).toFixed(1)} ` +
+        `engineerMs=${(tEngineerEnd - tDbEnd).toFixed(1)} pdfMs=${(tPdfEnd - tEngineerEnd).toFixed(1)} ` +
+        `base64Ms=${(tBase64End - tPdfEnd).toFixed(1)} totalMs=${(tBase64End - tStart).toFixed(1)} ` +
+        `pdfBytes=${bytes.length} base64Chars=${base64.length} instanceCount=${fieldVisitPdfGenerationCount}`,
+    );
 
     // Filesystem-safe filename derived from the case number.
     const safeCaseNumber = (caseRow.case_number || "field-visit").replace(/[^\w.-]+/g, "_");
