@@ -9,6 +9,7 @@ import {
   numeric,
   date,
   integer,
+  customType,
 } from "drizzle-orm/pg-core";
 import { relations } from "drizzle-orm";
 
@@ -421,6 +422,41 @@ export const makerValuations = pgTable(
     index("maker_valuations_case_id_idx").on(table.case_id),
     index("maker_valuations_created_by_id_idx").on(table.created_by_id),
     index("maker_valuations_created_at_idx").on(table.created_at),
+  ],
+);
+
+// Postgres BYTEA column (drizzle-orm 0.45 has no built-in bytea helper).
+// postgres-js sends any Uint8Array as bytea and returns a Buffer (a Uint8Array).
+const bytea = customType<{ data: Uint8Array; driverData: Uint8Array }>({
+  dataType() {
+    return "bytea";
+  },
+});
+
+// Field Visit PDF cache
+//
+// One row per case holding the lazily generated Field Visit PDF. Kept in its
+// own table so the many full-row reads of field_visits never load the bytes.
+// `version` is bumped (and pdf_bytes cleared) by every update that changes
+// data shown in the PDF; a generator only stores its PDF if the version it
+// read before generating is still current, so a concurrent edit can never be
+// overwritten by an outdated PDF. Invalidation upserts, so a row may exist for
+// a case with no PDF yet (pdf_bytes NULL). Rows are only ever regenerated,
+// never needed for recovery, so ON DELETE CASCADE is safe.
+export const fieldVisitPdfCache = pgTable(
+  "field_visit_pdf_cache",
+  {
+    case_id: uuid("case_id").primaryKey(),
+    version: integer("version").notNull().default(0),
+    pdf_bytes: bytea("pdf_bytes"),
+    stored_at: timestamp("stored_at", { withTimezone: true }),
+  },
+  (table) => [
+    foreignKey({
+      columns: [table.case_id],
+      foreignColumns: [cases.id],
+      name: "field_visit_pdf_cache_case_id_fk",
+    }).onDelete("cascade"),
   ],
 );
 

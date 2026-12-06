@@ -5,8 +5,16 @@
  */
 
 import { getDb } from "@/db";
-import { customers, banks, branches, cases, fieldVisits, makerValuations } from "@/db/schema";
-import { and, desc, eq, inArray, sql } from "drizzle-orm";
+import {
+  customers,
+  banks,
+  branches,
+  cases,
+  fieldVisits,
+  makerValuations,
+  fieldVisitPdfCache,
+} from "@/db/schema";
+import { and, desc, eq, inArray, isNull, sql, type SQL } from "drizzle-orm";
 import type {
   Customer,
   Bank,
@@ -300,6 +308,67 @@ export async function api_getUser(id: string): Promise<User | undefined> {
 }
 
 // ============================================================================
+// FIELD VISIT PDF CACHE INVALIDATION
+// ============================================================================
+//
+// The cached Field Visit PDF shows data from field_visits, cases (request
+// number, customer, bank), customers (name, address) and banks (name). Every
+// function that updates those fields MUST call this inside the SAME
+// transaction as its update, after the update statement:
+//   api_updateFieldVisit, api_updateFieldVisitByChecker, api_updateCustomer,
+//   api_updateBank, api_updateCase.
+// Bumping `version` makes any PDF generated concurrently from the old data
+// fail its conditional store (see api_getFieldVisitPdf).
+//
+// This is an UPSERT, not a plain UPDATE: if no cache row exists yet, one is
+// created inside the editing transaction. That way a first download that
+// starts while the edit is still uncommitted either waits on this row's key or
+// reads a version that the edit's commit makes stale, and can never cache a
+// PDF built from pre-edit data.
+
+type DbTransaction = Parameters<Parameters<ReturnType<typeof getDb>["transaction"]>[0]>[0];
+
+const FIELD_VISIT_PDF_CACHE_INVALIDATED = {
+  version: sql`${fieldVisitPdfCache.version} + 1`,
+  pdf_bytes: null,
+  stored_at: null,
+};
+
+/** Invalidate the cached Field Visit PDF of one case. */
+function invalidateFieldVisitPdfCacheForCase(tx: DbTransaction, caseId: string) {
+  return tx
+    .insert(fieldVisitPdfCache)
+    .values({ case_id: caseId })
+    .onConflictDoUpdate({
+      target: fieldVisitPdfCache.case_id,
+      set: FIELD_VISIT_PDF_CACHE_INVALIDATED,
+    });
+}
+
+/** Invalidate the cached Field Visit PDF of every case matching `caseFilter`. */
+function invalidateFieldVisitPdfCacheForCases(tx: DbTransaction, caseFilter: SQL) {
+  return tx
+    .insert(fieldVisitPdfCache)
+    .select(
+      // Drizzle insert-select needs every column in table order; new rows get
+      // the same values as the column defaults (version 0, no PDF).
+      tx
+        .select({
+          case_id: cases.id,
+          version: sql<number>`0`.as("version"),
+          pdf_bytes: sql<null>`NULL::bytea`.as("pdf_bytes"),
+          stored_at: sql<null>`NULL::timestamptz`.as("stored_at"),
+        })
+        .from(cases)
+        .where(caseFilter),
+    )
+    .onConflictDoUpdate({
+      target: fieldVisitPdfCache.case_id,
+      set: FIELD_VISIT_PDF_CACHE_INVALIDATED,
+    });
+}
+
+// ============================================================================
 // CUSTOMERS
 // ============================================================================
 
@@ -466,11 +535,17 @@ export async function api_updateCustomer(
     if (data.alternativePhoneNumber !== undefined)
       updateData.alternative_phone_number = data.alternativePhoneNumber || null;
 
-    const rows = await getDb()
-      .update(customers)
-      .set(updateData)
-      .where(eq(customers.id, id))
-      .returning();
+    const rows = await getDb().transaction(async (tx) => {
+      const updated = await tx
+        .update(customers)
+        .set(updateData)
+        .where(eq(customers.id, id))
+        .returning();
+      // Customer name/address appear in the Field Visit PDF of every case of
+      // this customer.
+      await invalidateFieldVisitPdfCacheForCases(tx, eq(cases.customer_id, id));
+      return updated;
+    });
 
     if (!rows || rows.length === 0) return undefined;
 
@@ -605,11 +680,16 @@ export async function api_updateBank(id: string, name: string): Promise<Bank | u
     if (!existing || existing.length === 0) return undefined;
 
     const now = new Date();
-    const rows = await getDb()
-      .update(banks)
-      .set({ name, updated_at: now })
-      .where(eq(banks.id, id))
-      .returning();
+    const rows = await getDb().transaction(async (tx) => {
+      const updated = await tx
+        .update(banks)
+        .set({ name, updated_at: now })
+        .where(eq(banks.id, id))
+        .returning();
+      // Bank name appears in the Field Visit PDF of every case at this bank.
+      await invalidateFieldVisitPdfCacheForCases(tx, eq(cases.bank_id, id));
+      return updated;
+    });
 
     if (!rows || rows.length === 0) return undefined;
     const row = rows[0];
@@ -963,7 +1043,18 @@ export async function api_updateCase(
       updateData.assigned_engineer_id = data.assignedEngineerId;
     if (data.stage !== undefined) updateData.stage = data.stage;
 
-    const rows = await getDb().update(cases).set(updateData).where(eq(cases.id, id)).returning();
+    const rows = await getDb().transaction(async (tx) => {
+      const updated = await tx.update(cases).set(updateData).where(eq(cases.id, id)).returning();
+      // Request number, customer and bank appear in this case's Field Visit PDF.
+      // Skip when no row was updated (case deleted after the existence check):
+      // there is nothing to invalidate, and upserting a cache row would fail
+      // its foreign key. When a row was updated, this UPDATE holds its lock
+      // until commit, so the case cannot be deleted before the upsert runs.
+      if (updated.length > 0) {
+        await invalidateFieldVisitPdfCacheForCase(tx, id);
+      }
+      return updated;
+    });
 
     if (!rows || rows.length === 0) return undefined;
     const row = rows[0];
@@ -1761,7 +1852,10 @@ export async function api_updateFieldVisit(
         : "0";
     const legacySqFeet = data.areaSqFt;
 
-    const rows = await getDb()
+    // Visit update + Field Visit PDF cache invalidation commit together.
+    // Covers the assigned Maker and the Site Engineer editing a HOLD case.
+    const rows = await getDb().transaction(async (tx) => {
+      const updated = await tx
       .update(fieldVisits)
       .set({
         // Preserved original columns (derived from the expanded fields).
@@ -1836,6 +1930,9 @@ export async function api_updateFieldVisit(
       })
       .where(eq(fieldVisits.case_id, caseId))
       .returning();
+      await invalidateFieldVisitPdfCacheForCase(tx, caseId);
+      return updated;
+    });
 
     const row = rows[0];
     if (!row) throw new Error("Failed to retrieve updated field visit");
@@ -1916,7 +2013,9 @@ export async function api_updateFieldVisitByChecker(
         : "0";
     const legacySqFeet = data.areaSqFt;
 
-    const rows = await getDb()
+    // Visit update + Field Visit PDF cache invalidation commit together.
+    const rows = await getDb().transaction(async (tx) => {
+      const updated = await tx
       .update(fieldVisits)
       .set({
         floor: legacyFloor,
@@ -1979,6 +2078,9 @@ export async function api_updateFieldVisitByChecker(
       })
       .where(eq(fieldVisits.case_id, caseId))
       .returning();
+      await invalidateFieldVisitPdfCacheForCase(tx, caseId);
+      return updated;
+    });
 
     const row = rows[0];
     if (!row) throw new Error("Failed to retrieve updated field visit");
@@ -2211,9 +2313,10 @@ let fieldVisitPdfGenerationCount = 0;
 /**
  * Generate a Field Visit PDF on demand from the LATEST saved data in Neon.
  *
- * This performs a fresh read every call (field visit + case + customer + bank),
- * so a re-download after any edit reflects the current values. It does not
- * store the PDF, snapshot the visit, or write anything. Authorization mirrors
+ * The PDF is generated lazily on the first download and cached in
+ * field_visit_pdf_cache. Later downloads return the cached bytes until an
+ * update to PDF data invalidates it (see invalidateFieldVisitPdfCache), after
+ * which the next download regenerates from fresh data. Authorization mirrors
  * api_getCaseFieldVisit: no token/role check here — the case-detail and
  * field-visit routes guard access, and this is exposed for every role allowed
  * to view a submitted Field Visit.
@@ -2225,6 +2328,60 @@ export async function api_getFieldVisitPdf(caseId: string): Promise<FieldVisitPd
   // [FIELD-VISIT-PDF] perf instrumentation (no case/customer data logged).
   const tStart = performance.now();
   try {
+    // --- Cache read (one query). Any cache failure falls back to generating
+    // the PDF exactly as before, so the download never depends on the cache.
+    // `cacheVersion` stays null when caching is skipped for this request.
+    let cacheVersion: number | null = null;
+    try {
+      const cacheRows = await getDb()
+        .select({
+          status: fieldVisits.status,
+          caseNumber: cases.case_number,
+          pdfBytes: fieldVisitPdfCache.pdf_bytes,
+        })
+        .from(fieldVisits)
+        .innerJoin(cases, eq(cases.id, fieldVisits.case_id))
+        .leftJoin(fieldVisitPdfCache, eq(fieldVisitPdfCache.case_id, fieldVisits.case_id))
+        .where(eq(fieldVisits.case_id, caseId))
+        .limit(1);
+      const cached = cacheRows[0];
+
+      // Only a SUBMITTED visit is ever cached. Anything else falls through to
+      // the original code below, which throws the same errors as before.
+      if (cached && cached.status === "SUBMITTED") {
+        if (cached.pdfBytes) {
+          const base64 = bytesToBase64(cached.pdfBytes);
+          console.info(
+            `[FIELD-VISIT-PDF] HIT totalMs=${(performance.now() - tStart).toFixed(1)} ` +
+              `pdfBytes=${cached.pdfBytes.length}`,
+          );
+          const safeCaseNumber = (cached.caseNumber || "field-visit").replace(/[^\w.-]+/g, "_");
+          return { filename: `field-visit-${safeCaseNumber}.pdf`, base64 };
+        }
+
+        console.info("[FIELD-VISIT-PDF] MISS");
+        // Make sure the cache row exists, then read its version BEFORE reading
+        // any source data. Concurrent first downloads both hit DO NOTHING
+        // safely on the primary key.
+        await getDb()
+          .insert(fieldVisitPdfCache)
+          .values({ case_id: caseId })
+          .onConflictDoNothing({ target: fieldVisitPdfCache.case_id });
+        const versionRows = await getDb()
+          .select({ version: fieldVisitPdfCache.version })
+          .from(fieldVisitPdfCache)
+          .where(eq(fieldVisitPdfCache.case_id, caseId))
+          .limit(1);
+        cacheVersion = versionRows[0]?.version ?? null;
+      }
+    } catch (cacheError) {
+      cacheVersion = null;
+      console.warn(
+        "[FIELD-VISIT-PDF] CACHE_ERROR read:",
+        cacheError instanceof Error ? cacheError.message : String(cacheError),
+      );
+    }
+
     // Latest Field Visit for the case (case_id is UNIQUE).
     const visitRows = await getDb()
       .select()
@@ -2282,6 +2439,35 @@ export async function api_getFieldVisitPdf(caseId: string): Promise<FieldVisitPd
         `base64Ms=${(tBase64End - tPdfEnd).toFixed(1)} totalMs=${(tBase64End - tStart).toFixed(1)} ` +
         `pdfBytes=${bytes.length} base64Chars=${base64.length} instanceCount=${fieldVisitPdfGenerationCount}`,
     );
+
+    // --- Conditional cache store. Succeeds only if no edit bumped the version
+    // since it was read above AND no concurrent first download stored first.
+    // Otherwise this request still returns its freshly generated PDF.
+    if (cacheVersion !== null) {
+      try {
+        const stored = await getDb()
+          .update(fieldVisitPdfCache)
+          .set({ pdf_bytes: bytes, stored_at: new Date() })
+          .where(
+            and(
+              eq(fieldVisitPdfCache.case_id, caseId),
+              eq(fieldVisitPdfCache.version, cacheVersion),
+              isNull(fieldVisitPdfCache.pdf_bytes),
+            ),
+          )
+          .returning({ caseId: fieldVisitPdfCache.case_id });
+        console.info(
+          stored.length > 0
+            ? `[FIELD-VISIT-PDF] STORED version=${cacheVersion}`
+            : `[FIELD-VISIT-PDF] RACE_SKIPPED version=${cacheVersion}`,
+        );
+      } catch (cacheError) {
+        console.warn(
+          "[FIELD-VISIT-PDF] CACHE_ERROR store:",
+          cacheError instanceof Error ? cacheError.message : String(cacheError),
+        );
+      }
+    }
 
     // Filesystem-safe filename derived from the case number.
     const safeCaseNumber = (caseRow.case_number || "field-visit").replace(/[^\w.-]+/g, "_");
