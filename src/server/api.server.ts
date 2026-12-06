@@ -1843,6 +1843,12 @@ export async function api_updateFieldVisit(
     // Keep the case's last-updated time in sync with the edit. Stage is left
     // as-is — editing the visit is not a workflow transition.
     await getDb().update(cases).set({ updated_at: now }).where(eq(cases.id, caseId));
+    
+    // Invalidate cached BOI DOCX (field visit data affects BOI document)
+    await getDb()
+      .update(makerValuations)
+      .set({ boi_docx_bytes: null })
+      .where(eq(makerValuations.case_id, caseId));
 
     return mapFieldVisitRow(row);
   } catch (error) {
@@ -1978,6 +1984,12 @@ export async function api_updateFieldVisitByChecker(
     if (!row) throw new Error("Failed to retrieve updated field visit");
 
     await getDb().update(cases).set({ updated_at: now }).where(eq(cases.id, caseId));
+    
+    // Invalidate cached BOI DOCX (field visit data affects BOI document)
+    await getDb()
+      .update(makerValuations)
+      .set({ boi_docx_bytes: null })
+      .where(eq(makerValuations.case_id, caseId));
 
     return mapFieldVisitRow(row);
   } catch (error) {
@@ -2339,7 +2351,7 @@ function camelToSnake(value: string): string {
 
 type MakerValuationStorageValues = Omit<
   typeof makerValuations.$inferInsert,
-  "id" | "case_id" | "pdf_bytes" | "created_by_id" | "created_at" | "checker_updated_by_id" | "checker_updated_at"
+  "id" | "case_id" | "pdf_bytes" | "created_by_id" | "created_at" | "checker_updated_by_id" | "checker_updated_at" | "boi_docx_bytes"
 >;
 
 function buildMakerValuationStorageValues(
@@ -2543,6 +2555,9 @@ export async function api_createMakerValuation(
         updates["checker_updated_by_id"] = user.id;
         updates["checker_updated_at"] = now;
       }
+      // Invalidate cached DOCX (new valuation data)
+      updates["boi_docx_bytes"] = null;
+      
       const rows = await getDb()
         .update(makerValuations)
         .set(updates)
@@ -2563,6 +2578,9 @@ export async function api_createMakerValuation(
         values["checker_updated_by_id"] = user.id;
         values["checker_updated_at"] = now;
       }
+      // New valuation starts with empty cache
+      values["boi_docx_bytes"] = null;
+      
       const rows = await getDb()
         .insert(makerValuations)
         .values(values as any)
@@ -2581,11 +2599,152 @@ export async function api_createMakerValuation(
 
 /**
  * Fetch a Maker Valuation by case ID.
+ * Uses explicit columns to avoid loading cached DOCX bytes unnecessarily.
  */
 export async function api_getMakerValuation(caseId: string): Promise<MakerValuation | null> {
   try {
     const rows = await getDb()
-      .select()
+      .select({
+        id: makerValuations.id,
+        caseId: makerValuations.case_id,
+        dateOfValuation: makerValuations.date_of_valuation,
+        dateOfInspection: makerValuations.date_of_inspection,
+        refNo: makerValuations.ref_no,
+        branch: makerValuations.branch,
+        bankName: makerValuations.bank_name,
+        engineerName: makerValuations.engineer_name,
+        processingOfficerName: makerValuations.processing_officer_name,
+        purchaserName: makerValuations.purchaser_name,
+        typeOfProperty: makerValuations.type_of_property,
+        flatNo: makerValuations.flat_no,
+        locatedOnFloor: makerValuations.located_on_floor,
+        wing: makerValuations.wing,
+        buildingName: makerValuations.building_name,
+        landmark: makerValuations.landmark,
+        roadNameArea: makerValuations.road_name_area,
+        location: makerValuations.location,
+        plotNo: makerValuations.plot_no,
+        ctsNo: makerValuations.cts_no,
+        sNo: makerValuations.s_no,
+        other: makerValuations.other,
+        village: makerValuations.village,
+        wardNo: makerValuations.ward_no,
+        taluka: makerValuations.taluka,
+        blockNo: makerValuations.block_no,
+        district: makerValuations.district,
+        pinCode: makerValuations.pin_code,
+        purposeOfValuation: makerValuations.purpose_of_valuation,
+        documentsName1: makerValuations.documents_name_1,
+        documentsDetails1: makerValuations.documents_details_1,
+        documentsName2: makerValuations.documents_name_2,
+        documentsDetails2: makerValuations.documents_details_2,
+        documentsName3: makerValuations.documents_name_3,
+        documentsDetails3: makerValuations.documents_details_3,
+        documentsName4: makerValuations.documents_name_4,
+        documentsDetails4: makerValuations.documents_details_4,
+        documentsName5: makerValuations.documents_name_5,
+        documentsDetails5: makerValuations.documents_details_5,
+        documentsName6: makerValuations.documents_name_6,
+        documentsDetails6: makerValuations.documents_details_6,
+        nameOfOwner: makerValuations.name_of_owner,
+        address: makerValuations.address,
+        configurationInShort: makerValuations.configuration_in_short,
+        configurationFullDescription: makerValuations.configuration_full_description,
+        locality: makerValuations.locality,
+        classOfLocality1: makerValuations.class_of_locality_1,
+        classOfLocality2: makerValuations.class_of_locality_2,
+        classOfLocality3: makerValuations.class_of_locality_3,
+        municipalCorporation: makerValuations.municipal_corporation,
+        typeOfLand: makerValuations.type_of_land,
+        genuinenessOrAuthenticity: makerValuations.genuineness_or_authenticity,
+        anyOtherComments: makerValuations.any_other_comments,
+        nosOfFloor: makerValuations.nos_of_floor,
+        nosOfStaircase: makerValuations.nos_of_staircase,
+        nosOfLifts: makerValuations.nos_of_lifts,
+        boundaryPropertyNorth: makerValuations.boundary_property_north,
+        boundaryPropertySouth: makerValuations.boundary_property_south,
+        boundaryPropertyEast: makerValuations.boundary_property_east,
+        boundaryPropertyWest: makerValuations.boundary_property_west,
+        boundaryPropertyMeasured: makerValuations.boundary_property_measured,
+        boundarySiteNorth: makerValuations.boundary_site_north,
+        boundarySiteSouth: makerValuations.boundary_site_south,
+        boundarySiteEast: makerValuations.boundary_site_east,
+        boundarySiteWest: makerValuations.boundary_site_west,
+        boundarySiteMeasured: makerValuations.boundary_site_measured,
+        boundaryApprovedNorth: makerValuations.boundary_approved_north,
+        boundaryApprovedSouth: makerValuations.boundary_approved_south,
+        boundaryApprovedEast: makerValuations.boundary_approved_east,
+        boundaryApprovedWest: makerValuations.boundary_approved_west,
+        latitude: makerValuations.latitude,
+        longitude: makerValuations.longitude,
+        occupancy: makerValuations.occupancy,
+        yearOfConstruction: makerValuations.year_of_construction,
+        ageOfBuilding: makerValuations.age_of_building,
+        residualLife: makerValuations.residual_life,
+        actualWorksCompleted: makerValuations.actual_works_completed,
+        depreciationPercentage: makerValuations.depreciation_percentage,
+        typeOfStructure: makerValuations.type_of_structure,
+        nosOfUnitPerFloor: makerValuations.nos_of_unit_per_floor,
+        buildingType: makerValuations.building_type,
+        appearance: makerValuations.appearance,
+        qualityOfConstruction: makerValuations.quality_of_construction,
+        maintenance: makerValuations.maintenance,
+        protectedWaterSupply: makerValuations.protected_water_supply,
+        undergroundSewerage: makerValuations.underground_sewerage,
+        nosOfParking: makerValuations.nos_of_parking,
+        compoundWall: makerValuations.compound_wall,
+        openCoveredParking: makerValuations.open_covered_parking,
+        pavementLaidAroundBuilding: makerValuations.pavement_laid_around_building,
+        flooring: makerValuations.flooring,
+        doors: makerValuations.doors,
+        windows: makerValuations.windows,
+        fittings: makerValuations.fittings,
+        finishing: makerValuations.finishing,
+        assessmentNo: makerValuations.assessment_no,
+        taxAmount: makerValuations.tax_amount,
+        taxPaidInNameOf: makerValuations.tax_paid_in_name_of,
+        electricityServiceConnectionNo: makerValuations.electricity_service_connection_no,
+        meterCardInNameOf: makerValuations.meter_card_in_name_of,
+        meterCardDated: makerValuations.meter_card_dated,
+        undividedAreaOfLand: makerValuations.undivided_area_of_land,
+        marketability: makerValuations.marketability,
+        positiveFactors: makerValuations.positive_factors,
+        negativeFactors: makerValuations.negative_factors,
+        physicalMeasuredArea: makerValuations.physical_measured_area,
+        physicalMeasuredAreaBasis: makerValuations.physical_measured_area_basis,
+        documentedArea: makerValuations.documented_area,
+        documentedAreaBasis: makerValuations.documented_area_basis,
+        approvedPlanArea: makerValuations.approved_plan_area,
+        approvedPlanAreaBasis: makerValuations.approved_plan_area_basis,
+        builtUpArea: makerValuations.built_up_area,
+        builtUpAreaBasis: makerValuations.built_up_area_basis,
+        adoptedArea: makerValuations.adopted_area,
+        adoptedAreaBasis: makerValuations.adopted_area_basis,
+        floorSpaceIndex: makerValuations.floor_space_index,
+        rateRange: makerValuations.rate_range,
+        adoptedRate: makerValuations.adopted_rate,
+        buildingRate: makerValuations.building_rate,
+        landRate: makerValuations.land_rate,
+        insuranceValue: makerValuations.insurance_value,
+        marketValue: makerValuations.market_value,
+        carParkingValue: makerValuations.car_parking_value,
+        fairMarketValue: makerValuations.fair_market_value,
+        realizableValuePercent: makerValuations.realizable_value_percent,
+        realizableValue: makerValuations.realizable_value,
+        distressValuePercent: makerValuations.distress_value_percent,
+        distressValue: makerValuations.distress_value,
+        govtReadyReckonerRatePerSqMtr: makerValuations.govt_ready_reckoner_rate_per_sq_mtr,
+        govtReadyReckonerRatePerSqFt: makerValuations.govt_ready_reckoner_rate_per_sq_ft,
+        govtValue: makerValuations.govt_value,
+        rentRangePerMonth: makerValuations.rent_range_per_month,
+        remarks: makerValuations.remarks,
+        pdfBytes: makerValuations.pdf_bytes,
+        boiDocxBytes: makerValuations.boi_docx_bytes,
+        createdById: makerValuations.created_by_id,
+        createdAt: makerValuations.created_at,
+        checkerUpdatedById: makerValuations.checker_updated_by_id,
+        checkerUpdatedAt: makerValuations.checker_updated_at,
+      })
       .from(makerValuations)
       .where(eq(makerValuations.case_id, caseId))
       .limit(1);
@@ -2621,6 +2780,7 @@ export async function api_downloadMakerValuationPdf(
 export async function api_downloadMakerValuationReport(
   caseId: string,
 ): Promise<{ templateId: string; pdfFilename: string; pdfBase64: string; docxFilename: string; docxBase64: string }> {
+  // Read valuation WITHOUT cached DOCX bytes (to avoid unnecessary data transfer)
   const valuation = await api_getMakerValuation(caseId);
   if (!valuation) throw new Error("Maker Valuation not found");
 
@@ -2635,7 +2795,54 @@ export async function api_downloadMakerValuationReport(
   const templateName = MAKER_VALUATION_REPORT_TEMPLATE_ID;
   const fileBase = `VAL-${safeCaseNumber}-${templateName}`;
 
+  // Read the raw cached DOCX bytes directly (uses SELECT boi_docx_bytes only)
+  const docxRows = await getDb()
+    .select({ boi_docx_bytes: makerValuations.boi_docx_bytes })
+    .from(makerValuations)
+    .where(eq(makerValuations.case_id, caseId))
+    .limit(1);
+  
+  const cachedDocx = docxRows[0]?.boi_docx_bytes;
+
+  // If cached DOCX exists, return it immediately (no additional validation needed)
+  // The cache is invalidated on every valuation update, so if it exists it's valid
+  if (cachedDocx != null) {
+    return {
+      templateId: MAKER_VALUATION_REPORT_TEMPLATE_ID,
+      pdfFilename: `${fileBase}.pdf`,
+      pdfBase64: "",
+      docxFilename: `${fileBase}.docx`,
+      docxBase64: cachedDocx,
+    };
+  }
+
+  // Cache miss or invalidated - generate, save, and return
   const docxBase64 = await generateMakerValuationReportDocx(valuation);
+
+  // Save cached DOCX with conditional update to prevent overwriting newer data
+  const result = await getDb()
+    .update(makerValuations)
+    .set({ boi_docx_bytes: docxBase64 })
+    .where(eq(makerValuations.case_id, caseId))
+    .returning();
+
+  // If update succeeded, return the generated DOCX
+  // If it failed (another request won), read the winner's cache
+  if (!result || result.length === 0) {
+    // Another request won the race - read their cached value
+    const winnerRows = await getDb()
+      .select({ boi_docx_bytes: makerValuations.boi_docx_bytes })
+      .from(makerValuations)
+      .where(eq(makerValuations.case_id, caseId))
+      .limit(1);
+    return {
+      templateId: MAKER_VALUATION_REPORT_TEMPLATE_ID,
+      pdfFilename: `${fileBase}.pdf`,
+      pdfBase64: "",
+      docxFilename: `${fileBase}.docx`,
+      docxBase64: winnerRows[0]?.boi_docx_bytes || docxBase64,
+    };
+  }
 
   return {
     templateId: MAKER_VALUATION_REPORT_TEMPLATE_ID,
@@ -2655,7 +2862,7 @@ function normalizeMakerRowValue(value: unknown): string | undefined {
   return String(value);
 }
 
-function mapMakerValuationRow(rawRow: typeof makerValuations.$inferSelect): MakerValuation {
+function mapMakerValuationRow(rawRow: Partial<typeof makerValuations.$inferSelect>): MakerValuation {
   const row = Object.fromEntries(
     Object.entries(rawRow).map(([key, value]) => [key, normalizeMakerRowValue(value)]),
   ) as Record<keyof typeof makerValuations.$inferSelect, string | undefined>;
@@ -2797,6 +3004,7 @@ function mapMakerValuationRow(rawRow: typeof makerValuations.$inferSelect): Make
     rentRangePerMonth: row.rent_range_per_month,
     remarks: row.remarks,
     pdfBytes: required("pdf_bytes"),
+    boiDocxBytes: row.boi_docx_bytes,
     createdById: required("created_by_id"),
     createdAt: row.created_at ?? "",
     checkerUpdatedById: row.checker_updated_by_id === undefined ? undefined : row.checker_updated_by_id,

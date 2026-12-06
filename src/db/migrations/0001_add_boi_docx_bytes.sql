@@ -1,0 +1,1 @@
+ALTER TABLE "maker_valuations" ADD COLUMN "boi_docx_bytes" text;

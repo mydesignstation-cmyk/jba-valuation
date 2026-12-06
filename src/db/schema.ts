@@ -409,6 +409,8 @@ export const makerValuations = pgTable(
     // Checker edit attribution
     checker_updated_by_id: uuid("checker_updated_by_id"),
     checker_updated_at: timestamp("checker_updated_at", { withTimezone: true }),
+    // BOI DOCX caching
+    boi_docx_bytes: text("boi_docx_bytes"), // Base64-encoded DOCX, cached for download
   },
   (table) => [
     foreignKey({

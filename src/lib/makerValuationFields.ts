@@ -5,6 +5,7 @@ export type MakerValuationFieldKey = Exclude<
   | "id"
   | "caseId"
   | "pdfBytes"
+  | "boiDocxBytes"
   | "createdById"
   | "createdAt"
   | "checkerUpdatedById"

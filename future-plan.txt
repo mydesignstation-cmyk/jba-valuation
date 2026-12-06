@@ -1,0 +1,26 @@
+FUTURE PLAN
+===========
+
+--- AUTO-SAVE: Maker Valuation Form ---
+
+Problem:
+  No auto-save. Users lose all entered data if they navigate away or close the tab.
+  Form has ~100+ fields across ~15 sections with a single final submit.
+
+Solution: localStorage auto-save (single-file change)
+
+  1. Use form.watch() with a debounced write to localStorage every 2-3 seconds.
+  2. Key: maker_valuation_draft_${caseId}  → scoped per case, no collisions.
+  3. On form mount: check for existing draft → show restore banner ("Restore unsaved draft?").
+  4. On successful submit: clear the draft (localStorage.removeItem).
+  5. Add small "Draft auto-saved 2s ago" badge + "Clear draft" button.
+
+File to change: src/components/case/MakerValuationForm.tsx only (~50 lines).
+No DB migration. No API changes.
+
+Future upgrade (only if cross-device is needed):
+  Add draft_data jsonb column to maker_valuations table.
+  Save via background server call every 30s.
+
+Do NOT use: Chrome Storage API (requires browser extension, not viable for web app).
+Do NOT use: sessionStorage (lost on tab close, doesn't solve the problem).

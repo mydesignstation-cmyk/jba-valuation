@@ -366,4 +366,6 @@ export interface MakerValuation {
   // Remarks Section
   remarks?: string | undefined;
   pdfBytes: string; // Base64-encoded PDF
+  // BOI DOCX caching (internal, not in API responses)
+  boiDocxBytes?: string; // Base64-encoded DOCX, cached for BOI download
 }

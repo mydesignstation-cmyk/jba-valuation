@@ -14,6 +14,7 @@ import { Route as R403RouteImport } from './routes/403'
 import { Route as R404RouteImport } from './routes/404'
 import { Route as R500RouteImport } from './routes/500'
 import { Route as AppRouteRouteImport } from './routes/_app/route'
+import { Route as AppCompletedCasesRouteImport } from './routes/_app/completed-cases'
 import { Route as AppDashboardRouteImport } from './routes/_app/dashboard'
 import { Route as AppMyCasesRouteImport } from './routes/_app/my-cases'
 import { Route as AppNotificationsRouteImport } from './routes/_app/notifications'
@@ -29,7 +30,6 @@ import { Route as AppCasesIndexRouteImport } from './routes/_app/cases.index'
 import { Route as AppCasesNewRouteImport } from './routes/_app/cases.new'
 import { Route as AppCheckerIndexRouteImport } from './routes/_app/checker.index'
 import { Route as AppCheckerCaseIdRouteImport } from './routes/_app/checker.$caseId'
-import { Route as AppCompletedCasesRouteImport } from './routes/_app/completed-cases'
 import { Route as AppCustomersIndexRouteImport } from './routes/_app/customers.index'
 import { Route as AppMakerIndexRouteImport } from './routes/_app/maker.index'
 import { Route as AppMakerCaseIdRouteImport } from './routes/_app/maker.$caseId'
@@ -61,6 +61,11 @@ const R500Route = R500RouteImport.update({
 const AppRouteRoute = AppRouteRouteImport.update({
   id: '/_app',
   getParentRoute: () => rootRouteImport,
+} as any)
+const AppCompletedCasesRoute = AppCompletedCasesRouteImport.update({
+  id: '/completed-cases',
+  path: '/completed-cases',
+  getParentRoute: () => AppRouteRoute,
 } as any)
 const AppDashboardRoute = AppDashboardRouteImport.update({
   id: '/dashboard',
@@ -122,11 +127,6 @@ const AppCasesIndexRoute = AppCasesIndexRouteImport.update({
   path: '/cases/',
   getParentRoute: () => AppRouteRoute,
 } as any)
-const AppCompletedCasesRoute = AppCompletedCasesRouteImport.update({
-  id: '/completed-cases',
-  path: '/completed-cases',
-  getParentRoute: () => AppRouteRoute,
-} as any)
 const AppCasesNewRoute = AppCasesNewRouteImport.update({
   id: '/cases/new',
   path: '/cases/new',
@@ -184,6 +184,7 @@ export interface FileRoutesByFullPath {
   '/403': typeof R403Route
   '/404': typeof R404Route
   '/500': typeof R500Route
+  '/completed-cases': typeof AppCompletedCasesRoute
   '/dashboard': typeof AppDashboardRoute
   '/my-cases': typeof AppMyCasesRoute
   '/notifications': typeof AppNotificationsRoute
@@ -200,7 +201,6 @@ export interface FileRoutesByFullPath {
   '/banks/': typeof AppBanksIndexRoute
   '/branches/': typeof AppBranchesIndexRoute
   '/cases/': typeof AppCasesIndexRoute
-  '/completed-cases': typeof AppCompletedCasesRoute
   '/checker/': typeof AppCheckerIndexRoute
   '/customers/': typeof AppCustomersIndexRoute
   '/maker/': typeof AppMakerIndexRoute
@@ -213,6 +213,7 @@ export interface FileRoutesByTo {
   '/403': typeof R403Route
   '/404': typeof R404Route
   '/500': typeof R500Route
+  '/completed-cases': typeof AppCompletedCasesRoute
   '/dashboard': typeof AppDashboardRoute
   '/my-cases': typeof AppMyCasesRoute
   '/notifications': typeof AppNotificationsRoute
@@ -229,7 +230,6 @@ export interface FileRoutesByTo {
   '/banks': typeof AppBanksIndexRoute
   '/branches': typeof AppBranchesIndexRoute
   '/cases': typeof AppCasesIndexRoute
-  '/completed-cases': typeof AppCompletedCasesRoute
   '/checker': typeof AppCheckerIndexRoute
   '/customers': typeof AppCustomersIndexRoute
   '/maker': typeof AppMakerIndexRoute
@@ -244,6 +244,7 @@ export interface FileRoutesById {
   '/403': typeof R403Route
   '/404': typeof R404Route
   '/500': typeof R500Route
+  '/_app/completed-cases': typeof AppCompletedCasesRoute
   '/_app/dashboard': typeof AppDashboardRoute
   '/_app/my-cases': typeof AppMyCasesRoute
   '/_app/notifications': typeof AppNotificationsRoute
@@ -260,7 +261,6 @@ export interface FileRoutesById {
   '/_app/banks/': typeof AppBanksIndexRoute
   '/_app/branches/': typeof AppBranchesIndexRoute
   '/_app/cases/': typeof AppCasesIndexRoute
-  '/_app/completed-cases': typeof AppCompletedCasesRoute
   '/_app/checker/': typeof AppCheckerIndexRoute
   '/_app/customers/': typeof AppCustomersIndexRoute
   '/_app/maker/': typeof AppMakerIndexRoute
@@ -275,6 +275,7 @@ export interface FileRouteTypes {
     | '/403'
     | '/404'
     | '/500'
+    | '/completed-cases'
     | '/dashboard'
     | '/my-cases'
     | '/notifications'
@@ -291,7 +292,6 @@ export interface FileRouteTypes {
     | '/banks/'
     | '/branches/'
     | '/cases/'
-    | '/completed-cases'
     | '/checker/'
     | '/customers/'
     | '/maker/'
@@ -304,6 +304,7 @@ export interface FileRouteTypes {
     | '/403'
     | '/404'
     | '/500'
+    | '/completed-cases'
     | '/dashboard'
     | '/my-cases'
     | '/notifications'
@@ -320,7 +321,6 @@ export interface FileRouteTypes {
     | '/banks'
     | '/branches'
     | '/cases'
-    | '/completed-cases'
     | '/checker'
     | '/customers'
     | '/maker'
@@ -334,6 +334,7 @@ export interface FileRouteTypes {
     | '/403'
     | '/404'
     | '/500'
+    | '/_app/completed-cases'
     | '/_app/dashboard'
     | '/_app/my-cases'
     | '/_app/notifications'
@@ -350,7 +351,6 @@ export interface FileRouteTypes {
     | '/_app/banks/'
     | '/_app/branches/'
     | '/_app/cases/'
-    | '/_app/completed-cases'
     | '/_app/checker/'
     | '/_app/customers/'
     | '/_app/maker/'
@@ -406,6 +406,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/'
       preLoaderRoute: typeof AppRouteRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/_app/completed-cases': {
+      id: '/_app/completed-cases'
+      path: '/completed-cases'
+      fullPath: '/completed-cases'
+      preLoaderRoute: typeof AppCompletedCasesRouteImport
+      parentRoute: typeof AppRouteRoute
     }
     '/_app/dashboard': {
       id: '/_app/dashboard'
@@ -498,13 +505,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppCasesNewRouteImport
       parentRoute: typeof AppRouteRoute
     }
-    '/_app/completed-cases': {
-      id: '/_app/completed-cases'
-      path: '/completed-cases'
-      fullPath: '/completed-cases'
-      preLoaderRoute: typeof AppCompletedCasesRouteImport
-      parentRoute: typeof AppRouteRoute
-    }
     '/_app/checker/': {
       id: '/_app/checker/'
       path: '/checker'
@@ -572,6 +572,7 @@ declare module '@tanstack/react-router' {
 }
 
 interface AppRouteRouteChildren {
+  AppCompletedCasesRoute: typeof AppCompletedCasesRoute
   AppDashboardRoute: typeof AppDashboardRoute
   AppMyCasesRoute: typeof AppMyCasesRoute
   AppNotificationsRoute: typeof AppNotificationsRoute
@@ -585,7 +586,6 @@ interface AppRouteRouteChildren {
   AppBanksIndexRoute: typeof AppBanksIndexRoute
   AppBranchesIndexRoute: typeof AppBranchesIndexRoute
   AppCasesIndexRoute: typeof AppCasesIndexRoute
-  AppCompletedCasesRoute: typeof AppCompletedCasesRoute
   AppCheckerIndexRoute: typeof AppCheckerIndexRoute
   AppCustomersIndexRoute: typeof AppCustomersIndexRoute
   AppMakerIndexRoute: typeof AppMakerIndexRoute
@@ -595,6 +595,7 @@ interface AppRouteRouteChildren {
 }
 
 const AppRouteRouteChildren: AppRouteRouteChildren = {
+  AppCompletedCasesRoute: AppCompletedCasesRoute,
   AppDashboardRoute: AppDashboardRoute,
   AppMyCasesRoute: AppMyCasesRoute,
   AppNotificationsRoute: AppNotificationsRoute,
@@ -608,7 +609,6 @@ const AppRouteRouteChildren: AppRouteRouteChildren = {
   AppBanksIndexRoute: AppBanksIndexRoute,
   AppBranchesIndexRoute: AppBranchesIndexRoute,
   AppCasesIndexRoute: AppCasesIndexRoute,
-  AppCompletedCasesRoute: AppCompletedCasesRoute,
   AppCheckerIndexRoute: AppCheckerIndexRoute,
   AppCustomersIndexRoute: AppCustomersIndexRoute,
   AppMakerIndexRoute: AppMakerIndexRoute,
