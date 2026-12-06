@@ -2635,15 +2635,12 @@ export async function api_downloadMakerValuationReport(
   const templateName = MAKER_VALUATION_REPORT_TEMPLATE_ID;
   const fileBase = `VAL-${safeCaseNumber}-${templateName}`;
 
-  const [pdfBase64, docxBase64] = await Promise.all([
-    generateMakerValuationReportPdf(valuation),
-    generateMakerValuationReportDocx(valuation),
-  ]);
+  const docxBase64 = await generateMakerValuationReportDocx(valuation);
 
   return {
     templateId: MAKER_VALUATION_REPORT_TEMPLATE_ID,
     pdfFilename: `${fileBase}.pdf`,
-    pdfBase64,
+    pdfBase64: "",
     docxFilename: `${fileBase}.docx`,
     docxBase64,
   };
