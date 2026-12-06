@@ -98,7 +98,7 @@ function Page() {
   const ITEMS_PER_PAGE = 10;
 
   const {
-    data: { cases: casesData = [], total } = { cases: [], total: 0 },
+    data: result = { cases: [], total: 0 },
     isLoading,
     isError,
     error,
@@ -130,6 +130,8 @@ function Page() {
       return api_listCases(params);
     },
   });
+  const casesData = result.cases ?? [];
+  const total = result.total ?? 0;
   const { data: customers = [] } = useQuery({
     queryKey: ["customers"],
     queryFn: api_listCustomers,

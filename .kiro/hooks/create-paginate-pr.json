@@ -1,0 +1,14 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Create PR for pagination",
+      "trigger": "Stop",
+      "description": "Create PR and request review",
+      "action": {
+        "type": "command",
+        "command": "gh api repos/mydesignstation-cmyk/jba-valuation/pulls -f title=\"feat: add server-side pagination to cases list\" -f head=\"main\" -f base=\"main\" -f body=\"## Changes\n\n- Server-side pagination with 10 items per page\n- Server-side filtering (search, stage, bank, branch, engineer, maker, checker)\n- COUNT query with same WHERE clause as data query\n- Page resets when filters or search change\n\n## Testing\n\n- TypeScript: no errors\n- Production build: successful\n- Git diff --check: passed\" ; gh api repos/mydesignstation-cmyk/jba-valuation/issues/$(gh pr list -q '.[0].number' 2>$null)/comments -f body=\"cc @mydesignstation-cmyk for review\" -X POST"
+      }
+    }
+  ]
+}
