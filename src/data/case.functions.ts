@@ -29,6 +29,18 @@ import {
 import type { ValuationCase } from "@/types";
 import type { CompletedCase } from "@/server/api.server";
 
+export type ListCasesInput = {
+  limit?: number;
+  offset?: number;
+  search?: string;
+  stage?: string;
+  bankId?: string;
+  branchId?: string;
+  assignedEngineerId?: string;
+  assignedMakerId?: string;
+  assignedCheckerId?: string;
+};
+
 type CreateCaseInput = {
   requestNumber: string;
   customerId: string;
@@ -57,7 +69,16 @@ type MarkUploadCompletedInput = { token: string; caseId: string };
 type HoldCaseInput = { token: string; caseId: string };
 type ResumeCaseInput = { token: string; caseId: string };
 
-const listCasesFn = createServerFn({ method: "GET" }).handler(() => db_listCases());
+const listCasesFn = createServerFn({ method: "GET" })
+  .validator((input?: ListCasesInput) => input)
+  .handler(async ({ data }) => {
+    const result = await db_listCases(data ?? {});
+    // If it's an array (old-style), return as { cases, total }
+    if (Array.isArray(result)) {
+      return { cases: result, total: result.length };
+    }
+    return result;
+  });
 
 // The client passes a Neon Auth session TOKEN (a credential), never a user id.
 // The server verifies the token with Neon Auth and derives the engineer id from
@@ -130,8 +151,8 @@ const deleteCaseFn = createServerFn({ method: "POST" })
   .validator((id: string) => id)
   .handler(({ data }) => db_deleteCase(data));
 
-export function api_listCases(): Promise<ValuationCase[]> {
-  return listCasesFn();
+export function api_listCases(input?: ListCasesInput): Promise<{ cases: ValuationCase[]; total: number }> {
+  return listCasesFn({ data: input });
 }
 
 /**

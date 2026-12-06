@@ -47,6 +47,7 @@ import {
   api_createCase,
   api_updateCase,
   api_deleteCase,
+  type ListCasesInput,
 } from "@/data/case.functions";
 import { api_listCustomers } from "@/data/customer.functions";
 import { api_listBanks } from "@/data/bank.functions";
@@ -93,14 +94,41 @@ function Page() {
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [caseToDelete, setCaseToDelete] = useState<ValuationCase | null>(null);
 
+  const [page, setPage] = useState(0);
+  const ITEMS_PER_PAGE = 10;
+
   const {
-    data: cases = [],
+    data: { cases: casesData = [], total } = { cases: [], total: 0 },
     isLoading,
     isError,
     error,
   } = useQuery({
-    queryKey: ["cases"],
-    queryFn: api_listCases,
+    queryKey: [
+      "cases",
+      page,
+      search,
+      filterStage,
+      filterBank,
+      filterBranch,
+      filterEngineer,
+      filterMaker,
+      filterChecker,
+    ],
+    queryFn: () => {
+      const params: ListCasesInput = {
+        limit: ITEMS_PER_PAGE,
+        offset: page * ITEMS_PER_PAGE,
+        search,
+      };
+      if (filterStage) params.stage = filterStage;
+      if (filterBank) params.bankId = filterBank;
+      if (filterBranch) params.branchId = filterBranch;
+      if (filterEngineer) params.assignedEngineerId = filterEngineer;
+      if (filterMaker) params.assignedMakerId = filterMaker;
+      if (filterChecker) params.assignedCheckerId = filterChecker;
+
+      return api_listCases(params);
+    },
   });
   const { data: customers = [] } = useQuery({
     queryKey: ["customers"],
@@ -259,34 +287,10 @@ function Page() {
     setFilterEngineer("");
     setFilterMaker("");
     setFilterChecker("");
+    setPage(0);
   };
 
-  const filteredCases = useMemo(() => {
-    const term = search.toLowerCase();
-    return cases
-      .filter((c) => {
-        const haystack = [
-          c.caseNumber,
-          c.requestNumber,
-          customerName.get(c.customerId) ?? "",
-          customerPhone.get(c.customerId) ?? "",
-          bankName.get(c.bankId) ?? "",
-          branchName.get(c.branchId) ?? "",
-          engineerName.get(c.assignedEngineerId) ?? "",
-        ]
-          .join(" ")
-          .toLowerCase();
-        if (!haystack.includes(term)) return false;
-        if (filterStage && c.stage !== filterStage) return false;
-        if (filterBank && c.bankId !== filterBank) return false;
-        if (filterBranch && c.branchId !== filterBranch) return false;
-        if (filterEngineer && c.assignedEngineerId !== filterEngineer) return false;
-        if (filterMaker && c.assignedMakerId !== filterMaker) return false;
-        if (filterChecker && c.assignedByCheckerId !== filterChecker) return false;
-        return true;
-      })
-      .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
-  }, [cases, search, customerName, customerPhone, bankName, branchName, engineerName, filterStage, filterBank, filterBranch, filterEngineer, filterMaker, filterChecker]);
+  const totalPages = Math.max(1, Math.ceil(total / ITEMS_PER_PAGE));
 
   return (
     <div className="space-y-6">
@@ -383,7 +387,7 @@ function Page() {
         </Select>
 
         {(hasActiveFilters || search) && (
-          <span className="text-xs text-muted-foreground">Total: {filteredCases.length}</span>
+          <span className="text-xs text-muted-foreground">Total: {total}</span>
         )}
         {hasActiveFilters && (
           <Button variant="ghost" size="sm" className="h-8 px-2 text-xs text-muted-foreground" onClick={clearFilters}>
@@ -406,7 +410,7 @@ function Page() {
             <div className="flex flex-col items-center justify-center py-12">
               <p className="text-destructive">Error loading cases: {(error as Error).message}</p>
             </div>
-          ) : filteredCases.length === 0 ? (
+          ) : casesData.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-12 text-center">
               <div className="rounded-full bg-muted p-4 mb-4">
                 <Search className="h-8 w-8 text-muted-foreground" />
@@ -428,7 +432,7 @@ function Page() {
             <>
               {/* Mobile: compact card list */}
               <div className="flex flex-col gap-2 md:hidden">
-                {filteredCases.map((c) => (
+                {casesData.map((c) => (
                   <CaseListCard
                     key={c.id}
                     caseNumber={c.caseNumber}
@@ -494,7 +498,7 @@ function Page() {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {filteredCases.map((c) => (
+                    {casesData.map((c) => (
                       <TableRow
                         key={c.id}
                         className="cursor-pointer hover:bg-muted/50"
@@ -562,6 +566,31 @@ function Page() {
           )}
         </CardContent>
       </Card>
+
+      {/* Pagination */}
+      {totalPages > 1 && (
+        <div className="flex items-center justify-center gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setPage(Math.max(0, page - 1))}
+            disabled={page === 0}
+          >
+            Previous
+          </Button>
+          <span className="text-sm text-muted-foreground">
+            Page {page + 1} of {totalPages}
+          </span>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setPage(Math.min(totalPages - 1, page + 1))}
+            disabled={page === totalPages - 1}
+          >
+            Next
+          </Button>
+        </div>
+      )}
 
       <FormModal
         open={formOpen}

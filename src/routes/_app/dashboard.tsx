@@ -140,7 +140,9 @@ function Page() {
         if (!token) throw new Error("Not authenticated");
         return api_listUploaderDashboardCases(token);
       }
-      return api_listCases();
+      const result = await api_listCases();
+      // Return cases array (for backward compatibility)
+      return result.cases ?? result;
     },
   });
   // Org-wide master-data totals are only meaningful to admins. Site Engineers

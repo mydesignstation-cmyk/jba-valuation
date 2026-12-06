@@ -14,7 +14,7 @@ import {
   makerValuations,
   fieldVisitPdfCache,
 } from "@/db/schema";
-import { and, desc, eq, inArray, isNull, sql, type SQL } from "drizzle-orm";
+import { and, count, desc, eq, ilike, inArray, isNull, or, sql, type SQL } from "drizzle-orm";
 import type {
   Customer,
   Bank,
@@ -891,14 +891,107 @@ function mapCaseRow(
   };
 }
 
-export async function api_listCases(): Promise<ValuationCase[]> {
+export async function api_listCases(
+  input?: {
+    limit?: number;
+    offset?: number;
+    search?: string;
+    stage?: string;
+    bankId?: string;
+    branchId?: string;
+    assignedEngineerId?: string;
+    assignedMakerId?: string;
+    assignedCheckerId?: string;
+  },
+): Promise<{ cases: ValuationCase[]; total: number }> {
+  const {
+    limit = 10,
+    offset = 0,
+    search = "",
+    stage,
+    bankId,
+    branchId,
+    assignedEngineerId,
+    assignedMakerId,
+    assignedCheckerId,
+  } = input ?? {};
+
   try {
+    // Build dynamic WHERE clause
+    const conditions: SQL[] = [];
+
+    if (search) {
+      // Search across case_number, request_number, customer name, bank name, branch name
+      conditions.push(
+        or(
+          ilike(cases.case_number, `%${search}%`),
+          ilike(cases.request_number, `%${search}%`),
+          ilike(customers.name, `%${search}%`),
+          ilike(banks.name, `%${search}%`),
+          ilike(branches.name, `%${search}%`),
+        )!,
+      );
+    }
+
+    if (stage) {
+      conditions.push(eq(cases.stage, stage));
+    }
+    if (bankId) {
+      conditions.push(eq(cases.bank_id, bankId));
+    }
+    if (branchId) {
+      conditions.push(eq(cases.branch_id, branchId));
+    }
+    if (assignedEngineerId) {
+      conditions.push(eq(cases.assigned_engineer_id, assignedEngineerId));
+    }
+    if (assignedMakerId) {
+      conditions.push(eq(cases.assigned_maker_id, assignedMakerId));
+    }
+    if (assignedCheckerId) {
+      conditions.push(eq(cases.assigned_by_checker_id, assignedCheckerId));
+    }
+
+    const whereClause =
+      conditions.length > 0 ? and(...conditions) : sql`1=1`;
+
+    // Query with pagination
     const rows = await getDb()
       .select({ case: cases, visitDate: fieldVisits.visit_date })
       .from(cases)
       .leftJoin(fieldVisits, eq(fieldVisits.case_id, cases.id))
-      .orderBy(desc(cases.updated_at));
-    return rows.map((r) => mapCaseRow(r.case, r.visitDate));
+      .leftJoin(customers, eq(cases.customer_id, customers.id))
+      .leftJoin(banks, eq(cases.bank_id, banks.id))
+      .leftJoin(branches, eq(cases.branch_id, branches.id))
+      .where(whereClause)
+      .orderBy(desc(cases.updated_at))
+      .limit(limit)
+      .offset(offset);
+
+    // Count total with same WHERE clause (no LIMIT/OFFSET)
+    let total = 0;
+    if (whereClause) {
+      const result = await getDb()
+        .select({ count: count() })
+        .from(cases)
+        .leftJoin(fieldVisits, eq(fieldVisits.case_id, cases.id))
+        .leftJoin(customers, eq(cases.customer_id, customers.id))
+        .leftJoin(banks, eq(cases.bank_id, banks.id))
+        .leftJoin(branches, eq(cases.branch_id, branches.id))
+        .where(whereClause);
+      total = Number(result[0]?.count ?? 0);
+    } else {
+      const result = await getDb()
+        .select({ count: count() })
+        .from(cases)
+        .leftJoin(fieldVisits, eq(fieldVisits.case_id, cases.id));
+      total = Number(result[0]?.count ?? 0);
+    }
+
+    return {
+      cases: rows.map((r) => mapCaseRow(r.case, r.visitDate)),
+      total,
+    };
   } catch (error) {
     console.error("Failed to list cases:", error);
     throw new Error("Failed to load cases from database");

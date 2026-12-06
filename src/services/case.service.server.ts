@@ -12,7 +12,8 @@ import {
 import type { ValuationCase } from "@/types";
 
 export async function listCases(): Promise<ValuationCase[]> {
-  return api_listCases();
+  const result = await api_listCases();
+  return result.cases ?? result;
 }
 
 export async function getCase(id: string): Promise<ValuationCase | undefined> {
