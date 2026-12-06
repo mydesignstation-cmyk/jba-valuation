@@ -141,8 +141,8 @@ function Page() {
         return api_listUploaderDashboardCases(token);
       }
       const result = await api_listCases();
-      // Return cases array (for backward compatibility)
-      return result.cases ?? result;
+      // Return cases array (extract from { cases, total })
+      return result.cases ?? result ?? [];
     },
   });
   // Org-wide master-data totals are only meaningful to admins. Site Engineers
