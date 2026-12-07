@@ -1041,7 +1041,7 @@ export async function api_listCompletedCases(): Promise<CompletedCase[]> {
 }
 
 // Temporary demo delay for case-page loading. Remove after review.
-const CASE_PAGE_LOADING_DELAY_MS = 4_000;
+const CASE_PAGE_LOADING_DELAY_MS = 10_000;
 
 export async function api_getCase(id: string): Promise<ValuationCase | undefined> {
   try {
