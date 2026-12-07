@@ -1040,8 +1040,13 @@ export async function api_listCompletedCases(): Promise<CompletedCase[]> {
   }
 }
 
+// Temporary demo delay for case-page loading. Remove after review.
+const CASE_PAGE_LOADING_DELAY_MS = 4_000;
+
 export async function api_getCase(id: string): Promise<ValuationCase | undefined> {
   try {
+    await new Promise((resolve) => setTimeout(resolve, CASE_PAGE_LOADING_DELAY_MS));
+
     const rows = await getDb().select().from(cases).where(eq(cases.id, id)).limit(1);
 
     if (!rows || rows.length === 0) return undefined;
