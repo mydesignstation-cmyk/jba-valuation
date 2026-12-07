@@ -140,8 +140,8 @@ function Page() {
         if (!token) throw new Error("Not authenticated");
         return api_listUploaderDashboardCases(token);
       }
-      const result = await api_listCases();
-      // Return cases array (extract from { cases, total })
+      // Dashboard needs all cases for stats - use large limit to get all
+      const result = await api_listCases({ limit: 10000 });
       return result.cases ?? result ?? [];
     },
   });
