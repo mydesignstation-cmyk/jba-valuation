@@ -412,6 +412,7 @@ export const makerValuations = pgTable(
     checker_updated_at: timestamp("checker_updated_at", { withTimezone: true }),
     // BOI DOCX caching
     boi_docx_bytes: text("boi_docx_bytes"), // Base64-encoded DOCX, cached for download
+    union_docx_bytes: text("union_docx_bytes"), // Base64-encoded Union Bank DOCX, cached for download
   },
   (table) => [
     foreignKey({

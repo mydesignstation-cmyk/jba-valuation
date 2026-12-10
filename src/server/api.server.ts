@@ -2278,7 +2278,7 @@ export async function api_updateFieldVisit(
     // Invalidate cached BOI DOCX (field visit data affects BOI document)
     await getDb()
       .update(makerValuations)
-      .set({ boi_docx_bytes: null })
+      .set({ boi_docx_bytes: null, union_docx_bytes: null })
       .where(eq(makerValuations.case_id, caseId));
 
     return mapFieldVisitRow(row);
@@ -2424,7 +2424,7 @@ export async function api_updateFieldVisitByChecker(
     // Invalidate cached BOI DOCX (field visit data affects BOI document)
     await getDb()
       .update(makerValuations)
-      .set({ boi_docx_bytes: null })
+      .set({ boi_docx_bytes: null, union_docx_bytes: null })
       .where(eq(makerValuations.case_id, caseId));
 
     return mapFieldVisitRow(row);
@@ -2982,7 +2982,7 @@ function camelToSnake(value: string): string {
 
 type MakerValuationStorageValues = Omit<
   typeof makerValuations.$inferInsert,
-  "id" | "case_id" | "pdf_bytes" | "created_by_id" | "created_at" | "checker_updated_by_id" | "checker_updated_at" | "boi_docx_bytes"
+  "id" | "case_id" | "pdf_bytes" | "created_by_id" | "created_at" | "checker_updated_by_id" | "checker_updated_at" | "boi_docx_bytes" | "union_docx_bytes"
 >;
 
 function buildMakerValuationStorageValues(
@@ -3188,6 +3188,7 @@ export async function api_createMakerValuation(
       }
       // Invalidate cached DOCX (new valuation data)
       updates["boi_docx_bytes"] = null;
+      updates["union_docx_bytes"] = null;
       
       const rows = await getDb()
         .update(makerValuations)
@@ -3211,6 +3212,7 @@ export async function api_createMakerValuation(
       }
       // New valuation starts with empty cache
       values["boi_docx_bytes"] = null;
+      values["union_docx_bytes"] = null;
       
       const rows = await getDb()
         .insert(makerValuations)
@@ -3487,7 +3489,7 @@ export async function api_downloadMakerValuationReport(
   };
 }
 
-/** Generate the first three Union Bank DOCX pages without caching. */
+/** Generate the Union Bank DOCX, cached per case (invalidated like the BOI cache). */
 export async function api_downloadUnionMakerValuationReport(
   caseId: string,
 ): Promise<{ templateId: "UNION"; docxFilename: string; docxBase64: string }> {
