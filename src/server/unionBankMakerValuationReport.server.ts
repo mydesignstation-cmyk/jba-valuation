@@ -10,6 +10,7 @@ import {
   Table,
   TableCell,
   TableRow,
+  TabStopType,
   TextRun,
   VerticalMergeType,
   WidthType,
@@ -73,7 +74,12 @@ const GRID_MARGINS = { top: 70, bottom: 70, left: 90, right: 90 };
 function gridCell(
   text: string,
   width: number,
-  options: { bold?: boolean; span?: number; merge?: typeof VerticalMergeType.RESTART | typeof VerticalMergeType.CONTINUE } = {},
+  options: {
+    bold?: boolean;
+    center?: boolean;
+    span?: number;
+    merge?: typeof VerticalMergeType.RESTART | typeof VerticalMergeType.CONTINUE;
+  } = {},
 ): TableCell {
   return new TableCell({
     width: { size: width, type: WidthType.PERCENTAGE },
@@ -81,7 +87,10 @@ function gridCell(
     borders: { top: GRID_BORDER, bottom: GRID_BORDER, left: GRID_BORDER, right: GRID_BORDER },
     ...(options.span ? { columnSpan: options.span } : {}),
     ...(options.merge ? { verticalMerge: options.merge } : {}),
-    children: [new Paragraph({ children: textRuns(text, { ...(options.bold ? { bold: true } : {}), size: 19 }) })],
+    children: [new Paragraph({
+      ...(options.center ? { alignment: AlignmentType.CENTER } : {}),
+      children: textRuns(text, { ...(options.bold ? { bold: true } : {}), size: 19 }),
+    })],
   });
 }
 
@@ -116,8 +125,8 @@ function sectionRow(text: string): TableRow {
   return new TableRow({
     cantSplit: true,
     children: [
-      gridCell("I.", GRID.number, { bold: true }),
-      gridCell(text.replace(/^I\.\s*/, ""), 100 - GRID.number, { bold: true, span: 4 }),
+      gridCell(text.match(/^([IVX]+\.?)\s/)?.[1] ?? "", GRID.number, { bold: true }),
+      gridCell(text.replace(/^[IVX]+\.?\s*/, ""), 100 - GRID.number, { bold: true, span: 4 }),
     ],
   });
 }
@@ -125,7 +134,7 @@ function sectionRow(text: string): TableRow {
 /** Lettered sub-points: merged number | letter | description | : | value */
 function groupedRows(number: string, entries: Array<[string, unknown]>): TableRow[] {
   return entries.map(([label, value], index) => {
-    const labelMatch = label.match(/^([a-z]\))\s*(.*)$/i);
+    const labelMatch = label.match(/^([a-z]{1,4}\))\s*(.*)$/i);
     const letter = labelMatch?.[1] ?? "";
     const description = labelMatch?.[2] ?? label;
     return new TableRow({
@@ -142,6 +151,391 @@ function groupedRows(number: string, entries: Array<[string, unknown]>): TableRo
     });
   });
 }
+/** Value cell with several paragraphs; each part is [text, bold]. */
+function richCell(lines: Array<Array<[string, boolean]>>, width: number): TableCell {
+  return new TableCell({
+    width: { size: width, type: WidthType.PERCENTAGE },
+    margins: GRID_MARGINS,
+    borders: { top: GRID_BORDER, bottom: GRID_BORDER, left: GRID_BORDER, right: GRID_BORDER },
+    children: lines.map((parts) => new Paragraph({
+      spacing: { after: 120 },
+      children: parts.map(([text, bold]) => new TextRun({ text, ...(bold ? { bold: true } : {}), size: 19, font: "Arial" })),
+    })),
+  });
+}
+
+/** Row with free number text: number | label (spans letter column) | : | value */
+function numRow(number: string, label: string, value: string | undefined | TableCell, blank = false, noColon = false): TableRow {
+  return new TableRow({
+    cantSplit: true,
+    children: [
+      gridCell(number, GRID.number),
+      gridCell(label, GRID.letter + GRID.description, { span: 2 }),
+      gridCell(noColon ? "" : ":", GRID.colon),
+      value instanceof TableCell ? value : gridCell(blank ? "" : display(value), GRID.value),
+    ],
+  });
+}
+
+/** Point 13: Dimensions of the site (A: as per deed, B: actuals). */
+function dimensionRows(v: MakerValuation): TableRow[] {
+  const half = GRID.value / 2;
+  const side = (label: string, deed: unknown, actual: unknown) => new TableRow({
+    cantSplit: true,
+    children: [
+      gridCell("", GRID.number),
+      gridCell(label, GRID.letter + GRID.description, { span: 2 }),
+      gridCell("", GRID.colon),
+      gridCell(display(deed), half),
+      gridCell(display(actual), half),
+    ],
+  });
+  return [
+    new TableRow({
+      cantSplit: true,
+      children: [
+        gridCell("13", GRID.number),
+        gridCell("Dimensions of the site", GRID.letter + GRID.description, { span: 2 }),
+        gridCell(":", GRID.colon),
+        gridCell("A", half),
+        gridCell("B", half),
+      ],
+    }),
+    new TableRow({
+      cantSplit: true,
+      children: [
+        gridCell("", GRID.number),
+        gridCell("", GRID.letter + GRID.description, { span: 2 }),
+        gridCell("", GRID.colon),
+        gridCell("As per the Deed", half, { bold: true }),
+        gridCell("Actuals", half, { bold: true }),
+      ],
+    }),
+    side("North", NA, v.boundarySiteNorth),
+    side("South", NA, v.boundarySiteSouth),
+    side("East", NA, v.boundarySiteEast),
+    side("West", NA, v.boundarySiteWest),
+  ];
+}
+
+/** Indian-format number without currency prefix; N.A. when empty. */
+function num(input: unknown): string {
+  const text = display(input);
+  if (text === NA) return text;
+  const number = Number(text.replace(/,/g, ""));
+  return Number.isFinite(number)
+    ? number.toLocaleString("en-IN", { maximumFractionDigits: 2 })
+    : text;
+}
+
+/** Percent value; N.A. when empty. */
+function pct(input: unknown): string {
+  const text = display(input);
+  return text === NA ? text : `${num(text)}%`;
+}
+
+/**
+ * Details of Valuation table, 5 columns:
+ * Sr. No. | Description | Qty. | Rate per unit Rs. | Estimated Value Rs.
+ * Rows 2–9 have no values: Qty, Rate and Estimated Value merge into one
+ * blank block spanning those rows.
+ */
+function detailsTable(v: MakerValuation): Table {
+  const W = { sr: 7, desc: 34, qty: 14, rate: 14, value: 31 } as const;
+  const blockWidth = W.qty + W.rate + W.value;
+  const blankItems = [
+    "Wardrobes",
+    "Showcases",
+    "Kitchen Arrangements",
+    "Superfine Finish",
+    "Interior Decorations",
+    "Electricity deposits / electrical fittings, etc.,",
+    "Extra collapsible gates / grill works etc.,",
+    "Potential value, if any",
+  ];
+
+  return table([
+    new TableRow({
+      cantSplit: true,
+      tableHeader: true,
+      children: [
+        gridCell("Sr. No.", W.sr, { bold: true }),
+        gridCell("Description", W.desc, { bold: true, center: true }),
+        gridCell("Qty.", W.qty, { bold: true, center: true }),
+        gridCell("Rate per unit Rs.", W.rate, { bold: true, center: true }),
+        gridCell("Estimated Value Rs.", W.value, { bold: true, center: true }),
+      ],
+    }),
+    new TableRow({
+      cantSplit: true,
+      children: [
+        gridCell("1", W.sr),
+        gridCell("Present value of the Flat", W.desc),
+        gridCell(`${num(v.adoptedArea)} sq.ft. ${display(v.adoptedAreaBasis)}`, W.qty, { center: true }),
+        gridCell(num(v.adoptedRate), W.rate, { center: true }),
+        gridCell(num(v.marketValue), W.value),
+      ],
+    }),
+    ...blankItems.map((item, index) => new TableRow({
+      cantSplit: true,
+      children: [
+        gridCell(String(index + 2), W.sr),
+        gridCell(item, W.desc),
+        gridCell("", blockWidth, {
+          span: 3,
+          merge: index === 0 ? VerticalMergeType.RESTART : VerticalMergeType.CONTINUE,
+        }),
+      ],
+    })),
+    new TableRow({
+      cantSplit: true,
+      children: [
+        gridCell("10", W.sr),
+        gridCell("Others : Parking", W.desc),
+        gridCell("", W.qty),
+        gridCell("", W.rate),
+        gridCell(num(v.carParkingValue), W.value, { bold: true }),
+      ],
+    }),
+    new TableRow({
+      cantSplit: true,
+      children: [
+        gridCell("", W.sr),
+        gridCell("Fair Market Value", W.desc, { bold: true }),
+        gridCell("", W.qty),
+        gridCell("", W.rate),
+        gridCell(num(v.fairMarketValue), W.value, { bold: true }),
+      ],
+    }),
+  ]);
+}
+
+type RunPart = [text: string, bold: boolean, underline?: boolean];
+
+function mixed(
+  parts: RunPart[],
+  options: { align?: "center" | "right" | "justify"; before?: number; after?: number; indent?: number; size?: number; tabRight?: boolean } = {},
+): Paragraph {
+  const alignment =
+    options.align === "center" ? AlignmentType.CENTER
+      : options.align === "right" ? AlignmentType.RIGHT
+        : options.align === "justify" ? AlignmentType.JUSTIFIED
+          : undefined;
+  return new Paragraph({
+    ...(alignment ? { alignment } : {}),
+    spacing: { before: options.before ?? 0, after: options.after ?? 160 },
+    ...(options.indent ? { indent: { left: options.indent, hanging: options.indent > 360 ? 360 : 0 } } : {}),
+    ...(options.tabRight ? { tabStops: [{ type: TabStopType.RIGHT, position: 9906 }] } : {}),
+    children: parts.map(([text, bold, underline]) => new TextRun({
+      text,
+      ...(bold ? { bold: true } : {}),
+      ...(underline ? { underline: {} } : {}),
+      size: options.size ?? 20,
+      font: "Arial",
+    })),
+  });
+}
+
+/** Pages after Details of Valuation: conclusion, signatures, manager note, attachment title pages. */
+function conclusionPages(v: MakerValuation): Array<Paragraph | Table> {
+  const remarks = display(v.remarks).split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+  const valuer = [
+    "Vr. Jasmin Bhatt - MRICS",
+    "B-Tech (Civil), MSc (Valuation), MBA in Finance,",
+    "Govt. Registered Valuer (IBBI), Chartered Surveyor,",
+    "Structural Engineer, Town Planner, Project Management Consultant.",
+  ];
+  const titlePage = (title: string, last = false) => [
+    mixed([[title, true]], { align: "center", before: 240, after: 240, size: 22 }),
+    ...(last ? [] : [new Paragraph({ children: [new PageBreak()] })]),
+  ];
+
+  return [
+    mixed([
+      ["After careful study of all relevant factors like Condition of Property & Infrastructural facilities of Property Under Consideration, Proximity to Market, Means of Transport & other Public Utilities also the quality of construction and depreciation for the years of use and its location advantages and prevalent rates of similar properties with this subject property in this area; we find that the rates of similar properties which have been sold in the range of ", false],
+      [`${display(v.rateRange)} per sq.ft.  On Adopted ${display(v.adoptedAreaBasis)}.`, true],
+    ], { align: "justify" }),
+    mixed([
+      ["Considering the above-mentioned factors and keeping in view, size, shape, location of floor, age of the structure, accumulated depreciation, demand and supply of the similar properties in this area, constructional specification, we have adopted its fair market rate of the subject property is ", false],
+      [`${num(v.adoptedRate)} per sq.ft. on Adopted ${display(v.adoptedAreaBasis)}`, true],
+      [" as most reasonable rate for calculating the Fair Market Value of this property. As we have mentioned area of the subject property is ", false],
+      [`${num(v.adoptedArea)} sq.ft. Adopted ${display(v.adoptedAreaBasis)}`, true],
+      [" and same have been considered for the purpose of this valuation exercise.", false],
+    ], { align: "justify" }),
+    mixed([
+      ["As a result of my appraisal and analysis, it is my considered opinion that the present fair market value of the above property in the prevailing condition with aforesaid specifications is", false],
+    ], { align: "justify", after: 280 }),
+    mixed([["The Fair Market Value is ", true], [num(v.fairMarketValue), true], [" (In words: - )", false]], { after: 280 }),
+    mixed([["The Realizable Value is ", true], [num(v.realizableValue), true], [" (In word: - )", false]], { after: 280 }),
+    mixed([["The distress value is ", true], [num(v.distressValue), true], [" (In word: - )", false]], { after: 280 }),
+    mixed([[`Monthly Rental of the subject property ${display(v.rentRangePerMonth)} per month`, true]], { after: 280 }),
+    mixed([["Encl:", false]]),
+    mixed([["1.\tDeclaration from the Valuer in Format E (Annexure II of The Policy on Valuation of Properties and Empanelment of Valuers).", false]], { align: "justify", indent: 720 }),
+    mixed([["2.\tModel code of conduct for Valuer (Annexure III of The Policy on Valuation of Properties and Empanelment of Valuers).", false]], { align: "justify", indent: 720 }),
+    mixed([["Remark:-", true, true]], { before: 120 }),
+    ...remarks.map((line) => mixed([[line.replace(/\t+/g, " "), false]], { indent: 360, after: 60 })),
+    mixed([["Place: Mumbai\tFor JBA Consulting & Advisory Services LLP", true]], { before: 240, tabRight: true }),
+    mixed([[`Date: ${displayDate(v.dateOfValuation)}`, true]], { after: 900 }),
+    mixed([["Authorised Signature", true, true]], { align: "right", after: 0 }),
+    mixed([["(Approved Panel Valuer)", true]], { align: "right", after: 0 }),
+    ...valuer.map((line) => mixed([[line, true]], { align: "right", after: 0, size: 16 })),
+    new Paragraph({ children: [new PageBreak()] }),
+    mixed([
+      ["The undersigned has inspected the property detailed in the Valuation Report dated on ", true],
+      [displayDate(v.dateOfValuation), true],
+      [". We are satisfied that the fair and reasonable market value of the property is Rs. --------- (In words: - -----------------------------------------------------------------------).", true],
+    ], { align: "justify", before: 720, after: 1200 }),
+    mixed([["Signature", true]], { align: "right", after: 0 }),
+    mixed([["(Name of the Branch Manager with Seal)", true]], { align: "right" }),
+    new Paragraph({ children: [new PageBreak()] }),
+    ...titlePage("PROPERTY PHOTOGRAPH"),
+    ...titlePage(`Screen shot of longitude/latitude and co-ordinates of property using GPS/Various Apps/Internet sites ${display(v.latitude)}, ${display(v.longitude)}`),
+    ...titlePage("Ready Reckoner"),
+    ...titlePage("Documents"),
+    ...formatEPages(v),
+    new Paragraph({ children: [new PageBreak()] }),
+    ...annexureThreePages(v),
+  ];
+}
+
+function annexCell(children: Paragraph[], width: number): TableCell {
+  return new TableCell({
+    width: { size: width, type: WidthType.PERCENTAGE },
+    margins: { top: 40, bottom: 40, left: 90, right: 90 },
+    borders: { top: GRID_BORDER, bottom: GRID_BORDER, left: GRID_BORDER, right: GRID_BORDER },
+    children,
+  });
+}
+
+/** Format E (Annexure II): declaration list and the information table. */
+function formatEPages(v: MakerValuation): Array<Paragraph | Table> {
+  const inspection = displayDate(v.dateOfInspection);
+  const valuationDate = displayDate(v.dateOfValuation);
+  const item = (n: number, text: string) => mixed([[`${n}.\t${text}`, false]], { align: "justify", indent: 720 });
+  const cellText = (text: string, opts: { bold?: boolean; center?: boolean } = {}) =>
+    text.split("\n").map((line) => mixed([[line, !!opts.bold]], { align: opts.center ? "center" : "justify", after: 0, size: 18 }));
+  const W = { sr: 6, part: 41, comment: 53 } as const;
+  const tableRow = (sr: string, particulars: string, comment: Paragraph[]) => new TableRow({
+    cantSplit: true,
+    children: [
+      annexCell(cellText(sr), W.sr),
+      annexCell(cellText(particulars), W.part),
+      annexCell(comment, W.comment),
+    ],
+  });
+
+  const infoTable = new Table({
+    width: { size: 94, type: WidthType.PERCENTAGE },
+    indent: { size: 600, type: WidthType.DXA },
+    borders: { top: GRID_BORDER, bottom: GRID_BORDER, left: GRID_BORDER, right: GRID_BORDER, insideHorizontal: GRID_BORDER, insideVertical: GRID_BORDER },
+    rows: [
+      new TableRow({
+        cantSplit: true,
+        tableHeader: true,
+        children: [
+          annexCell(cellText("Sr. No.", { bold: true }), W.sr),
+          annexCell(cellText("Particulars", { bold: true }), W.part),
+          annexCell(cellText("Valuer comment", { bold: true, center: true }), W.comment),
+        ],
+      }),
+      tableRow("1", "background information of the asset being valued;", [
+        mixed([["The property under consideration is purchased by ", false], [display(v.purchaserName), true]], { align: "justify", after: 0, size: 18 }),
+      ]),
+      tableRow("2", "purpose of valuation and appointing authority", cellText(`As per the request from ${display(v.bankName)} ${display(v.branch)} Branch to assess ${display(v.purposeOfValuation)} of the property for Banking Purpose.`)),
+      tableRow("3", "identity of the valuer and any other experts involved in the valuation;", cellText(`Er. Jasmin A. Bhatt – Reg. Valuer\n${display(v.engineerName)} – Valuation Engineer\n${display(v.processingOfficerName)} – Processing Officer`)),
+      tableRow("4", "disclosure of valuer interest or conflict, if any;", cellText("We have no interest, either direct or indirect, in the property valued. Further, to state that we do not have relation or any connection with property owner / applicant directly or indirectly. Further to state that we are an independent valuer and in no way related to property owner / applicant")),
+      tableRow("5", "date of appointment, valuation date and date of report;", cellText(`Date of Appointment– ${inspection}\nValuation Date – ${valuationDate}\nDate of Report – ${valuationDate}`)),
+      tableRow("6", "inspections and/or investigations undertaken;", cellText(`Physical inspection done on ${inspection}`)),
+      tableRow("7", "nature and sources of the information used or relied upon;", cellText("Market survey at the time of site visit\n• Enquiries with Real estate agents\n• Ready Reckoner rates/ Circle rates\n• Existing data of valuation assignments carried out by us")),
+      tableRow("8", "procedures adopted in carrying out the valuation and valuation standards followed;", cellText("Sales Comparison Method")),
+      tableRow("9", "restrictions on use of the report, if any;", cellText("Our Valuation is only for the use of the party to whom it is addressed and no responsibility is accepted to any third party for the whole or any part of its contents. The said report will not hold good / should not be used for any court / legal matters.")),
+      tableRow("10", "major factors that were taken into account during the valuation;", cellText("Current Market conditions, demand and supply position, Residential Flat size, location, upswing in real estate prices, sustained demand for residential Flat, all round development of commercial and residential application in the locality etc.")),
+      tableRow("12", "Caveats, limitations and disclaimers to the extent they explain or elucidate the limitations faced by valuer, which shall not be for the purpose of limiting his responsibility for the valuation report.", cellText("Attached")),
+    ],
+  });
+
+  return [
+    mixed([["Format E (Annexure II)", true]], { align: "center", before: 240 }),
+    mixed([["Declaration: We hereby declare that;", false]]),
+    item(1, `This is information furnished in our valuation report dated ${valuationDate} is true and correct to the best of my knowledge and belief and we have made an impartial and true valuation of the property.`),
+    item(2, "We have no direct or indirect interest in property valued;"),
+    item(3, `We have personally inspected the property on ${inspection}. The work is not sub-contracted to any other valuer and carried out by myself`),
+    item(4, "The estimated future life of the building/ structure considered on the basis of data available from the site enquiries. Maximum age of structure considered 60 years."),
+    item(5, "We have not been convicted of any offence and sentenced to term of imprisonment;"),
+    item(6, "We have not been found guilty of misconduct in my professional capacity."),
+    item(7, "We have read to Handbook on Policy, Standards and procedure for Real Estate Valuation, 2011 of the IBA and this report is conformity to the Standards\" enshrined for valuation in the Part – B of the above handbook to the best ability."),
+    item(8, "We have read the International Valuation Standards (IVS) and the report submitted to the Bank for the respective assets class is in conformity to the Standards\" as enshrined for valuation in the IVS in \"General Standards\" And Asset Standards\" as applicable."),
+    item(9, "We abide by the Model Code of Conduct for empanelment of valuer in the Bank. (Annexure III-A signed copy of same to be taken and kept along with the declaration)."),
+    item(10, "We are registered under Section 34 AB of the Wealth Tax Act, 1957"),
+    item(11, "I am the proprietor/partner/authorized official of the firm/company, who is competent to sign this valuation report."),
+    item(12, "Further, I hereby provide the following information"),
+    infoTable,
+  ];
+}
+
+/** Annexure III: Model Code of Conduct for Valuers (30 points). */
+function annexureThreePages(v: MakerValuation): Paragraph[] {
+  const heading = (text: string) => mixed([[text, true]], { before: 120, after: 0 });
+  const clause = (text: string) => mixed([[text, false]], { align: "justify" });
+  const valuer = [
+    "Vr. Jasmin Bhatt - MRICS",
+    "B-Tech (Civil), MSc (Valuation), MBA in Finance,",
+    "Govt. Registered Valuer (IBBI), Chartered Surveyor,",
+    "Structural Engineer, Town Planner, Project Management Consultant.",
+  ];
+
+  return [
+    mixed([["Annexure III", true]], { align: "center", before: 240, after: 60 }),
+    mixed([["MODEL CODE OF CONDUCT FOR VALUERS", true]], { align: "center", after: 0 }),
+    mixed([["{Adopted in line with Companies (Registered Valuers and Valuation Rules, 2017)}", true]], { align: "center" }),
+    mixed([["All valuers empanelled with bank shall strictly adhere to the following code of conduct:", false]]),
+    heading("Integrity and Fairness"),
+    clause("1. A valuer shall, in the conduct of his/its business, follow high standards of integrity and fairness in all his/its dealings with his/its clients and other valuers."),
+    clause("2. A valuer shall maintain integrity by being honest, straightforward, and forthright in all professional relationships."),
+    clause("3. A valuer shall endeavour to ensure that he/it provides true and adequate information and shall not misrepresent any facts or situations."),
+    clause("4. A valuer shall refrain from being involved in any action that would bring disrepute to the profession."),
+    clause("5 A valuer shall keep public interest foremost while delivering his services."),
+    heading("Professional Competence and Due Care"),
+    clause("6. A valuer shall render at all times high standards of service, exercise due diligence, ensure proper care and exercise independent professional judgment."),
+    clause("7. A valuer shall carry out professional services in accordance with the relevant technical and professional standards that may be specified from time to time"),
+    clause("8. A valuer shall continuously maintain professional knowledge and skill to provide competent professional service based on up-to-date developments in practice, prevailing regulations/guidelines and techniques."),
+    clause("9. In the preparation of a valuation report, the valuer shall not disclaim liability for his/its expertise or deny his/its duty of care, except to the extent that the assumptions are based on statements of fact provided by the company or its auditors or consultants or information available in public domain and not generated by the valuer."),
+    clause("10. A valuer shall not carry out any instruction of the client insofar as they are incompatible with the requirements of integrity, objectivity and independence."),
+    clause("11. A valuer shall clearly state to his client the services that he would be competent to provide and the services for which he would be relying on other valuers or professionals or for which the client can have a separate arrangement with other valuers."),
+    heading("Independence and Disclosure of Interest"),
+    clause("12. A valuer shall act with objectivity in his/its professional dealings by ensuring that his/its decisions are made without the presence of any bias, conflict of interest, coercion, or undue influence of any party, whether directly connected to the valuation assignment or not."),
+    clause("13. A valuer shall not take up an assignment if he/it or any of his/its relatives or associates is not independent in terms of association to the company."),
+    clause("14. A valuer shall maintain complete independence in his/its professional relationships and shall conduct the valuation independent of external influences."),
+    clause("15. A valuer shall wherever necessary disclose to the clients, possible sources of conflicts of duties and interests, while providing unbiased services."),
+    clause("16. A valuer shall not deal in securities of any subject company after any time when he/it first becomes aware of the possibility of his/its association with the valuation, and in accordance with the Securities and Exchange Board of India (Prohibition of Insider Trading) Regulations, 2015 or till the time the valuation report becomes public, whichever is earlier."),
+    clause("17. A valuer shall not indulge in \u201cmandate snatching\u201d or offering \u201cconvenience valuations\u201d in order to cater to a company or client\u2019s needs."),
+    clause("18. As an independent valuer, the valuer shall not charge success fee."),
+    clause("19. In any fairness opinion or independent expert opinion submitted by a valuer, if there has been a prior engagement in an unconnected transaction, the valuer shall declare the association with the company during the last five years."),
+    heading("Confidentiality"),
+    clause("20. A valuer shall not use or divulge to other clients or any other party any confidential information about the subject company, which has come to his/its knowledge without proper and specific authority or unless there is a legal or professional right or duty to disclose."),
+    heading("Information Management"),
+    clause("21. A valuer shall ensure that he/ it maintains written contemporaneous records for any decision taken, the reasons for taking the decision, and the information and evidence in support of such decision. This shall be maintained so as to sufficiently enable a reasonable person to take a view on the appropriateness of his /its decisions and actions."),
+    clause("22. A valuer shall appear, co-operate and be available for inspections and investigations carried out by the authority, any person authorised by the authority, the registered valuers organisation with which he/it is registered or any other statutory regulatory body."),
+    clause("23. A valuer shall provide all information and records as may be required by the authority, the Tribunal, Appellate Tribunal, the registered valuers organisation with which he/it is registered, or any other statutory regulatory body."),
+    clause("24. A valuer while respecting the confidentiality of information acquired during the course of performing professional services, shall maintain proper working papers for a period of three years or such longer period as required in its contract for a specific valuation, for production before a regulatory authority or for a peer review. In the event of a pending case before the Tribunal or Appellate Tribunal, the record shall be maintained till the disposal of the case."),
+    heading("Gifts and hospitality"),
+    clause("25. A valuer or his/its relative shall not accept gifts or hospitality which undermines or affects his independence as a valuer."),
+    clause("Explanation.\u2014 For the purposes of this code the term \u2018relative\u2019 shall have the same meaning as defined in clause (77) of Section 2 of the Companies Act, 2013 (18 of 2013)."),
+    clause("26. A valuer shall not offer gifts or hospitality or a financial or any other advantage to a public servant or any other person with a view to obtain or retain work for himself / itself, or to obtain or retain an advantage in the conduct of profession for himself / itself."),
+    heading("Remuneration and Costs"),
+    clause("27. A valuer shall provide services for remuneration which is charged in a transparent manner, is a reasonable reflection of the work necessarily and properly undertaken, and is not inconsistent with the applicable rules."),
+    clause("28. A valuer shall not accept any fees or charges other than those which are disclosed in a written contract with the person to whom he would be rendering service."),
+    heading("Occupation, employability and restrictions"),
+    clause("29. A valuer shall refrain from accepting too many assignments, if he/it is unlikely to be able to devote adequate time to each of his/ its assignments."),
+    clause("30. A valuer shall not conduct business which in the opinion of the authority or the registered valuer organisation discredits the profession."),
+    mixed([["Place: Mumbai\tFor JBA Consulting & Advisory Services LLP", true]], { before: 360, tabRight: true }),
+    mixed([[`Date: ${displayDate(v.dateOfValuation)}`, true]], { after: 900 }),
+    mixed([["Authorised Signature", true, true]], { align: "right", after: 0 }),
+    mixed([["(Approved Panel Valuer)", true]], { align: "right", after: 0 }),
+    ...valuer.map((line) => mixed([[line, true]], { align: "right", after: 0, size: 16 })),
+  ];
+}
+
 function table(rows: TableRow[]): Table {
   const borders = { style: BorderStyle.SINGLE, size: 4, color: "666666" } as const;
   return new Table({
@@ -249,15 +643,114 @@ export async function generateUnionBankMakerValuationReportDocx(valuation: Maker
         ["b) Urban / Semi Urban / Rural", valuation.classOfLocality2],
       ]),
       row("10. Coming under Corporation limit / Village Panchayat / Municipality", valuation.municipalCorporation),
-      row("11. Whether covered under any State / Central Govt. enactments", valuation.anyOtherComments),
-      headingRow("12.", "Boundaries of the property"),
+      row("11. Whether covered under any State / Central Govt. enactments (e.g. Urban Land Ceiling Act) or notified under agency area / scheduled area / cantonment area", valuation.anyOtherComments),
+      headingRow("12", "Boundaries of the property"),
       ...groupedRows("", [
         ["a) North", valuation.boundaryPropertyNorth],
         ["b) South", valuation.boundaryPropertySouth],
         ["c) East", valuation.boundaryPropertyEast],
         ["d) West", valuation.boundaryPropertyWest],
       ]),
+      ...dimensionRows(valuation),
+      numRow("14", "Extent of the site", richCell([
+        [["Area (As per physical measurement): ", true], [`${display(valuation.physicalMeasuredArea)} ${display(valuation.physicalMeasuredAreaBasis)}`, false]],
+        [["Area (As per Document): ", true], [`${display(valuation.documentedArea)} ${display(valuation.documentedAreaBasis)}`, false]],
+        [["Area (As per Approved Plan): ", true], [`${display(valuation.approvedPlanArea)} ${display(valuation.approvedPlanAreaBasis)}`, false]],
+        [["Built Up Area: ", false], [`${display(valuation.builtUpArea)} sq.ft. ${display(valuation.builtUpAreaBasis)}`, false]],
+        [["Adopted Area: ", true], [`${display(valuation.adoptedArea)} sq.ft. ${display(valuation.adoptedAreaBasis)}`, false]],
+      ], GRID.value)),
+      numRow("14.1", "Latitude, Longitude & Co-ordinates of Building", `${display(valuation.latitude)}, ${display(valuation.longitude)}`),
+      numRow("15", "Extent of the site considered for valuation (least of 13 A & 13 B)", richCell([
+        [["Adopted Area: ", true], [`${display(valuation.adoptedArea)} sq.ft. ${display(valuation.adoptedAreaBasis)}`, false]],
+      ], GRID.value)),
+      numRow("16", "Whether occupied by the owner / tenant? If occupied by tenant, since how long? Rent received per month.", valuation.occupancy),
+      sectionRow("II. APARTMENT BUILDING"),
+      numRow("1.", "Nature of the Apartment", `${display(valuation.configurationInShort)} ${display(valuation.typeOfProperty)}: ${display(valuation.configurationFullDescription)}`),
+      numRow("2.", "Location", `Village ${display(valuation.village)}, ${display(valuation.location)}`),
+      numRow("", "C.T.S. No.", `Plot No. ${display(valuation.plotNo)}, C.T.S No. ${display(valuation.ctsNo)}, S. No. ${display(valuation.sNo)}`),
+      numRow("", "Block No.", valuation.blockNo),
+      numRow("", "Ward No.", valuation.wardNo),
+      numRow("", "Village/ Municipality / Corporation", valuation.location),
+      numRow("", "Door No., Street or Road (Pin Code)", `Flat No. ${display(valuation.flatNo)}, ${display(valuation.locatedOnFloor)} Floor, Wing ${display(valuation.wing)}, ${display(valuation.buildingName)}, ${display(valuation.landmark)}, ${display(valuation.roadNameArea)}, Village ${display(valuation.village)}, ${display(valuation.location)}, Taluka ${display(valuation.taluka)}, District ${display(valuation.district)} ${display(valuation.pinCode)}`),
+      numRow("3.", "Description of the locality Residential /Commercial / Mixed", valuation.locality),
+      numRow("4.", "Year of Construction", valuation.yearOfConstruction),
+      numRow("5.", "Number of Floors", valuation.nosOfFloor),
+      numRow("6.", "Type of Structure", valuation.typeOfStructure),
+      numRow("7.", "Number of Dwelling units in the building", valuation.nosOfUnitPerFloor),
+      numRow("8.", "Quality of Construction", valuation.qualityOfConstruction),
+      numRow("9.", "Appearance of the Building", valuation.appearance),
+      numRow("10.", "Maintenance of the Building", valuation.maintenance),
+      numRow("11.", "Facilities Available", "", true),
+      numRow("", "Lift", `${display(valuation.nosOfLifts)} Lift`),
+      numRow("", "Protected Water Supply", valuation.protectedWaterSupply),
+      numRow("", "Underground Sewerage", valuation.undergroundSewerage),
+      numRow("", "Car Parking - Open/ Covered", valuation.nosOfParking),
+      numRow("", "Is Compound wall existing?", valuation.compoundWall),
+      numRow("", "Is pavement laid around the Building", valuation.pavementLaidAroundBuilding),
+      sectionRow("III UNIT"),
+      numRow("1", "The floor on which the Flat is situated", `${display(valuation.locatedOnFloor)} Floor`),
+      numRow("2", "Door No. of the Flat", `Flat No. ${display(valuation.flatNo)}`),
     ]),
+    new Paragraph({ children: [new PageBreak()] }),
+    table([
+      numRow("3", "Specifications of the Flat", "", true, true),
+      numRow("", "Roof", valuation.typeOfStructure),
+      numRow("", "Flooring", valuation.flooring),
+      numRow("", "Doors", valuation.doors),
+      numRow("", "Windows", valuation.windows),
+      numRow("", "Fittings", valuation.fittings),
+      numRow("", "Finishing", valuation.finishing),
+      numRow("4", "House Tax", "", true, true),
+      numRow("", "Assessment No.", valuation.assessmentNo),
+      numRow("", "Tax paid in the name of", valuation.taxPaidInNameOf),
+      numRow("", "Tax amount", valuation.taxAmount),
+      numRow("5", "Electricity Service Connection no.", valuation.electricityServiceConnectionNo),
+      numRow("", "Meter Card is in the name of", valuation.meterCardInNameOf),
+      numRow("6", "How is the maintenance of the Flat?", valuation.maintenance),
+      numRow("7", "Sale Deed executed in the name of", valuation.nameOfOwner),
+      numRow("8", "What is the undivided area of land as per Sale Deed?", NA),
+      numRow("9", "What is the plinth area of the flat/shop?", `${display(valuation.builtUpArea)} sq.ft. ${display(valuation.builtUpAreaBasis)}`),
+      numRow("10", "What is the floor space index (app.)", `As per ${display(valuation.municipalCorporation)} Norms`),
+      numRow("11", "What is the Carpet Area of the Flat?", richCell([
+        [["Area (As per physical measurement): ", true], [`${display(valuation.physicalMeasuredArea)} sq.ft. ${display(valuation.physicalMeasuredAreaBasis)}`, false]],
+      ], GRID.value)),
+      numRow("12", "Is it Posh/ I class / Medium / Ordinary?", valuation.classOfLocality3),
+      numRow("13", "Is it being used for Residential or Commercial purpose?", "Residential Purpose"),
+      numRow("14", "Is it Owner-occupied or let out?", valuation.occupancy),
+      numRow("15", "If rented, what is the monthly rent?", valuation.rentRangePerMonth),
+      numRow("16", "Configuration of Flat", `${display(valuation.configurationInShort)} ${display(valuation.typeOfProperty)}: ${display(valuation.configurationFullDescription)}`),
+      sectionRow("IV MARKETABILITY"),
+      numRow("1", "How is the marketability?", valuation.marketability),
+      numRow("2", "What are the factors favouring for an extra Potential Value?", valuation.positiveFactors),
+      numRow("3", "Any negative factors are observed which affect the market value in general?", valuation.negativeFactors),
+      sectionRow("V Rate"),
+      numRow("1", "Assuming it is a new construction, what is the adopted basic composite rate of the Flat under valuation after comparing with the specifications and other factors with the Flat under comparison (give details).", `${num(valuation.adoptedRate)} ${display(valuation.adoptedAreaBasis)}`),
+      numRow("2", "Break - up for the rate", "", true),
+      ...groupedRows("", [
+        ["i) Building + Services", num(valuation.buildingRate)],
+        ["ii) Land + Others", num(valuation.landRate)],
+      ]),
+    ]),
+    new Paragraph({ children: [new PageBreak()] }),
+    table([
+      numRow("3", "Guideline rate obtained from the Registrar's office (evidence thereof to be enclosed)", `${num(valuation.govtReadyReckonerRatePerSqMtr)} per sq.mtr. (i.e. ${num(valuation.govtReadyReckonerRatePerSqFt)} per sq.ft.)`),
+      sectionRow("VI COMPOSITE RATE ADOPTED AFTER DEPRECIATION"),
+      numRow("a.", "Depreciated building rate", "", true),
+      numRow("", "Replacement cost / Insurance Value of Flat with Services / Insurable Value (v (3) i)", num(valuation.insuranceValue)),
+      numRow("", "Age of the building", `${display(valuation.ageOfBuilding)} Years`),
+      numRow("", "Life of the building estimated", `${display(valuation.residualLife)} Years (Subject to proper maintenance)`),
+      numRow("", "Actual works completed", pct(valuation.actualWorksCompleted)),
+      numRow("", "Depreciation percentage assuming the salvage value as 15%Say", pct(valuation.depreciationPercentage)),
+      numRow("", "Depreciated Ratio of the building", NA),
+      numRow("b.", "Total composite rate arrived for valuation", NA),
+      numRow("", "Depreciated building rate VI (a)", num(valuation.adoptedRate)),
+      numRow("", "Rate for Land & other V (3)ii", num(valuation.buildingRate)),
+      numRow("", "Total Composite Rate on Built up area", num(valuation.landRate)),
+    ]),
+    new Paragraph({ spacing: { before: 240, after: 120 }, children: [new TextRun({ text: "Details of Valuation:", bold: true, size: 20, font: "Arial" })] }),
+    detailsTable(valuation),
+    new Paragraph({ children: [new PageBreak()] }),
+    ...conclusionPages(valuation),
   ];
 
   const doc = new Document({
