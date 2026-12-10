@@ -1,5 +1,7 @@
 @echo off
 cd /d e:\codefiles\va2
-set DATABASE_URL=postgresql://neondb_owner:npg_vwXj8iRJLd1n@ep-muddy-math-b3on57py-pooler.c-4.ap-southeast-1.aws.neon.tech/neondb?channel_binding=require&sslmode=require
+for /f "usebackq tokens=1* delims==" %%a in (".env.local") do (
+  if "%%a"=="DATABASE_URL" set DATABASE_URL=%%b
+)
 npx tsx scripts/ban-users.mjs %*
 pause
