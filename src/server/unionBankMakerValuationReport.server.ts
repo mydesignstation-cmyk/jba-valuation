@@ -395,6 +395,8 @@ function conclusionPages(v: MakerValuation): Array<Paragraph | Table> {
     ...formatEPages(v),
     new Paragraph({ children: [new PageBreak()] }),
     ...annexureThreePages(v),
+    new Paragraph({ children: [new PageBreak()] }),
+    ...proformaInvoicePage(v),
   ];
 }
 
@@ -509,7 +511,7 @@ function annexureThreePages(v: MakerValuation): Paragraph[] {
     clause("15. A valuer shall wherever necessary disclose to the clients, possible sources of conflicts of duties and interests, while providing unbiased services."),
     clause("16. A valuer shall not deal in securities of any subject company after any time when he/it first becomes aware of the possibility of his/its association with the valuation, and in accordance with the Securities and Exchange Board of India (Prohibition of Insider Trading) Regulations, 2015 or till the time the valuation report becomes public, whichever is earlier."),
     clause("17. A valuer shall not indulge in \u201cmandate snatching\u201d or offering \u201cconvenience valuations\u201d in order to cater to a company or client\u2019s needs."),
-    clause("18. As an independent valuer, the valuer shall not charge success fee."),
+    clause("18. As an independent valuer, the valuer shall not charge success fee (Success fees may be defined as a compensation / incentive paid to any third party for successful closure of transaction. In this case, approval of credit proposals)."),
     clause("19. In any fairness opinion or independent expert opinion submitted by a valuer, if there has been a prior engagement in an unconnected transaction, the valuer shall declare the association with the company during the last five years."),
     heading("Confidentiality"),
     clause("20. A valuer shall not use or divulge to other clients or any other party any confidential information about the subject company, which has come to his/its knowledge without proper and specific authority or unless there is a legal or professional right or duty to disclose."),
@@ -518,21 +520,114 @@ function annexureThreePages(v: MakerValuation): Paragraph[] {
     clause("22. A valuer shall appear, co-operate and be available for inspections and investigations carried out by the authority, any person authorised by the authority, the registered valuers organisation with which he/it is registered or any other statutory regulatory body."),
     clause("23. A valuer shall provide all information and records as may be required by the authority, the Tribunal, Appellate Tribunal, the registered valuers organisation with which he/it is registered, or any other statutory regulatory body."),
     clause("24. A valuer while respecting the confidentiality of information acquired during the course of performing professional services, shall maintain proper working papers for a period of three years or such longer period as required in its contract for a specific valuation, for production before a regulatory authority or for a peer review. In the event of a pending case before the Tribunal or Appellate Tribunal, the record shall be maintained till the disposal of the case."),
-    heading("Gifts and hospitality"),
+    heading("Gifts and hospitality:"),
     clause("25. A valuer or his/its relative shall not accept gifts or hospitality which undermines or affects his independence as a valuer."),
-    clause("Explanation.\u2014 For the purposes of this code the term \u2018relative\u2019 shall have the same meaning as defined in clause (77) of Section 2 of the Companies Act, 2013 (18 of 2013)."),
+    new Paragraph({
+      alignment: AlignmentType.JUSTIFIED,
+      spacing: { after: 160 },
+      children: [
+        new TextRun({ text: "Explanation.\u2014", italics: true, size: 20, font: "Arial" }),
+        new TextRun({ text: " For the purposes of this code the term \u2018relative\u2019 shall have the same meaning as defined in clause (77) of Section 2 of the Companies Act, 2013 (18 of 2013).", size: 20, font: "Arial" }),
+      ],
+    }),
     clause("26. A valuer shall not offer gifts or hospitality or a financial or any other advantage to a public servant or any other person with a view to obtain or retain work for himself / itself, or to obtain or retain an advantage in the conduct of profession for himself / itself."),
-    heading("Remuneration and Costs"),
+    heading("Remuneration and Costs."),
     clause("27. A valuer shall provide services for remuneration which is charged in a transparent manner, is a reasonable reflection of the work necessarily and properly undertaken, and is not inconsistent with the applicable rules."),
     clause("28. A valuer shall not accept any fees or charges other than those which are disclosed in a written contract with the person to whom he would be rendering service."),
-    heading("Occupation, employability and restrictions"),
+    heading("Occupation, employability and restrictions."),
     clause("29. A valuer shall refrain from accepting too many assignments, if he/it is unlikely to be able to devote adequate time to each of his/ its assignments."),
     clause("30. A valuer shall not conduct business which in the opinion of the authority or the registered valuer organisation discredits the profession."),
-    mixed([["Place: Mumbai\tFor JBA Consulting & Advisory Services LLP", true]], { before: 360, tabRight: true }),
-    mixed([[`Date: ${displayDate(v.dateOfValuation)}`, true]], { after: 900 }),
+    mixed([[`Date: ${displayDate(v.dateOfValuation)}\tFor JBA Consulting & Advisory Services LLP`, true]], { before: 480, after: 360, tabRight: true }),
+    mixed([["Place: Mumbai", true]], { after: 600 }),
     mixed([["Authorised Signature", true, true]], { align: "right", after: 0 }),
     mixed([["(Approved Panel Valuer)", true]], { align: "right", after: 0 }),
     ...valuer.map((line) => mixed([[line, true]], { align: "right", after: 0, size: 16 })),
+  ];
+}
+
+/** Proforma invoice page (fixed fee Rs. 4,000 + 9% CGST + 9% SGST). */
+function proformaInvoicePage(v: MakerValuation): Array<Paragraph | Table> {
+  const line = (parts: RunPart[]) => mixed(parts, { after: 0 });
+  const noBorder = { style: BorderStyle.NONE, size: 0, color: "FFFFFF" } as const;
+  const W = { sr: 7, details: 73, amount: 20 } as const;
+  const cell = (
+    children: Paragraph[],
+    width: number,
+    opts: { hideBorders?: boolean } = {},
+  ) => new TableCell({
+    width: { size: width, type: WidthType.PERCENTAGE },
+    margins: { top: 20, bottom: 20, left: 80, right: 80 },
+    borders: opts.hideBorders
+      ? { top: noBorder, bottom: noBorder, left: noBorder, right: GRID_BORDER }
+      : { top: GRID_BORDER, bottom: GRID_BORDER, left: GRID_BORDER, right: GRID_BORDER },
+    children,
+  });
+  const text = (value: string, opts: { bold?: boolean; align?: "center" | "right" } = {}) =>
+    mixed([[value, !!opts.bold]], { after: 0, ...(opts.align ? { align: opts.align } : {}) });
+  const chargeRow = (label: string, amount: string) => new TableRow({
+    cantSplit: true,
+    children: [
+      cell([text("")], W.sr, { hideBorders: true }),
+      cell([text(label)], W.details),
+      cell([text(amount, { align: "right" })], W.amount),
+    ],
+  });
+
+  const invoiceTable = new Table({
+    width: { size: 100, type: WidthType.PERCENTAGE },
+    rows: [
+      new TableRow({
+        cantSplit: true,
+        tableHeader: true,
+        children: [
+          cell([text("Sr.", { bold: true })], W.sr),
+          cell([text("Details of the property under consideration", { bold: true, align: "center" })], W.details),
+          cell([text("Amount", { bold: true, align: "center" })], W.amount),
+        ],
+      }),
+      new TableRow({
+        cantSplit: true,
+        children: [
+          cell([text("01")], W.sr),
+          cell([
+            line([["Name of client: ", true], [display(v.purchaserName), true]]),
+            line([["Add: ", true], [address(v), false]]),
+          ], W.details),
+          cell([text("Rs. 4,000.00", { align: "right" })], W.amount),
+        ],
+      }),
+      chargeRow("Add CGST 9%", "Rs. 360.00"),
+      chargeRow("Add SGST 9%", "Rs. 360.00"),
+      chargeRow("Total Amount payable", "Rs. 4,720.00"),
+      chargeRow("Say, Total Amount payable", "Rs. 4,720.00"),
+    ],
+  });
+
+  return [
+    mixed([["Company Letterhead", false]], { align: "center", before: 240, after: 600 }),
+    mixed([["Proforma Invoice NO. 69A/2026-27", true], [`\tDate: ${displayDate(v.dateOfValuation)}`, true]], { tabRight: true, after: 240 }),
+    line([["To,", false]]),
+    line([[display(v.purchaserName), true]]),
+    line([["Sub: Bill for professional services \u2013 Valuation work", false]]),
+    line([["CC: The Manager,", false]]),
+    line([[`${display(v.bankName)}, ${display(v.branch)} Branch.`, false]]),
+    line([["Amount of property valuation: ", true], [num(v.fairMarketValue), true]]),
+    invoiceTable,
+    line([["Amount in words Rs. ", true], ["Four Thousand Seven Hundred Twenty Rupees Only.", true, true]]),
+    line([["You are requested release the payments at earliest.", false]]),
+    line([["GST IN No. 27AALFJ0811H1ZJ", false]]),
+    line([["PAN No. AALFJ0811H", false]]),
+    line([["Bank Account Details:", true]]),
+    line([["Bank Name: Union Bank of India", false]]),
+    line([["Account Name & Number:", true]]),
+    line([["JBA Consulting & Advisory Services LLP", false]]),
+    line([["Current A/C No.: 358201010051107, IFSC Code: UBIN0535826", false]]),
+    line([["Shop No. 1, Ronit Arcade, Opp. MTNL S.V.Road, Kandivali (W)", false]]),
+    mixed([["Mumbai 400067", false]], { after: 360 }),
+    line([["Thanking you.", false]]),
+    mixed([["Sincerely yours,", false]], { after: 600 }),
+    line([["JBA Consulting & Advisory Services LLP", false]]),
+    line([["(Accounts)", false]]),
   ];
 }
 
