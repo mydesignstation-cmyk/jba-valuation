@@ -41,6 +41,12 @@ export type ListCasesInput = {
   assignedCheckerId?: string;
 };
 
+export type ListCompletedCasesInput = {
+  limit?: number;
+  offset?: number;
+  search?: string;
+};
+
 type CreateCaseInput = {
   requestNumber: string;
   customerId: string;
@@ -277,11 +283,19 @@ export function api_resumeCase(token: string, caseId: string): Promise<Valuation
   return resumeCaseFn({ data: { token, caseId } });
 }
 
-const listCompletedCasesFn = createServerFn({ method: "GET" }).handler(() =>
-  db_listCompletedCases(),
-);
+const listCompletedCasesFn = createServerFn({ method: "GET" })
+  .validator((input?: ListCompletedCasesInput) => input)
+  .handler(async ({ data }) => {
+    const result = await db_listCompletedCases(data ?? {});
+    if (Array.isArray(result)) {
+      return { cases: result, total: result.length };
+    }
+    return result;
+  });
 
 /** All completed cases with FMV, area, city, address, and completed date. */
-export function api_listCompletedCases(): Promise<CompletedCase[]> {
-  return listCompletedCasesFn();
+export function api_listCompletedCases(
+  input?: ListCompletedCasesInput,
+): Promise<{ cases: CompletedCase[]; total: number }> {
+  return listCompletedCasesFn({ data: input });
 }

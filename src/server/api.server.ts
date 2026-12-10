@@ -1007,8 +1007,34 @@ export interface CompletedCase extends ValuationCase {
   completedAt: string;
 }
 
-export async function api_listCompletedCases(): Promise<CompletedCase[]> {
+export async function api_listCompletedCases(
+  input?: {
+    limit?: number;
+    offset?: number;
+    search?: string;
+  },
+): Promise<{ cases: CompletedCase[]; total: number }> {
+  const { limit = 10, offset = 0, search = "" } = input ?? {};
+
   try {
+    // Build WHERE clause
+    const conditions: SQL[] = [eq(cases.stage, "COMPLETED")];
+
+    if (search) {
+      conditions.push(
+        or(
+          ilike(cases.case_number, `%${search}%`),
+          ilike(cases.request_number, `%${search}%`),
+          ilike(customers.name, `%${search}%`),
+          ilike(banks.name, `%${search}%`),
+          ilike(branches.name, `%${search}%`),
+        )!,
+      );
+    }
+
+    const whereClause = and(...conditions);
+
+    // Query with pagination
     const rows = await getDb()
       .select({
         case: cases,
@@ -1020,10 +1046,27 @@ export async function api_listCompletedCases(): Promise<CompletedCase[]> {
       })
       .from(cases)
       .leftJoin(fieldVisits, eq(fieldVisits.case_id, cases.id))
-      .leftJoin(makerValuations, eq(makerValuations.case_id, cases.id))
-      .where(eq(cases.stage, "COMPLETED"))
-      .orderBy(desc(cases.updated_at));
-    return rows.map((r) => {
+      .leftJoin(customers, eq(cases.customer_id, customers.id))
+      .leftJoin(banks, eq(cases.bank_id, banks.id))
+      .leftJoin(branches, eq(cases.branch_id, branches.id))
+      .where(whereClause)
+      .orderBy(desc(cases.updated_at))
+      .limit(limit)
+      .offset(offset);
+
+    // Count total
+    const result = await getDb()
+      .select({ count: count() })
+      .from(cases)
+      .leftJoin(fieldVisits, eq(fieldVisits.case_id, cases.id))
+      .leftJoin(customers, eq(cases.customer_id, customers.id))
+      .leftJoin(banks, eq(cases.bank_id, banks.id))
+      .leftJoin(branches, eq(cases.branch_id, branches.id))
+      .where(whereClause);
+
+    const total = Number(result[0]?.count ?? 0);
+
+    const casesData = rows.map((r) => {
       const base = mapCaseRow(r.case, r.visitDate);
       const result: CompletedCase = {
         ...base,
@@ -1035,6 +1078,11 @@ export async function api_listCompletedCases(): Promise<CompletedCase[]> {
       if (r.propertyAddress != null) result.propertyAddress = r.propertyAddress;
       return result;
     });
+
+    return {
+      cases: casesData,
+      total,
+    };
   } catch (error) {
     console.error("Failed to list completed cases:", error);
     throw new Error("Failed to load completed cases from database");

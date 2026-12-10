@@ -8,6 +8,8 @@ import {
   CalendarCheck,
   Search,
   Layers,
+  ChevronLeft,
+  ChevronRight,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
@@ -27,8 +29,10 @@ import { formatDisplayDate } from "@/lib/date-format";
 import { useMemo, useState } from "react";
 import { PageHeader } from "@/components/app/PageHeader";
 import { SearchInput } from "@/components/app/SearchInput";
+import { Button } from "@/components/ui/button";
 import { requirePermission } from "@/lib/route-guard";
 import { pageMeta } from "@/lib/page-meta";
+import type { ListCompletedCasesInput } from "@/data/case.functions";
 
 export const Route = createFileRoute("/_app/completed-cases")({
   head: () => pageMeta("Completed Cases", "All completed valuation cases."),
@@ -39,11 +43,22 @@ export const Route = createFileRoute("/_app/completed-cases")({
 function Page() {
   const navigate = useNavigate();
   const [search, setSearch] = useState("");
+  const [page, setPage] = useState(0);
+  const ITEMS_PER_PAGE = 10;
 
-  const { data: completedCases = [], isLoading, isError, error } = useQuery({
-    queryKey: ["completed-cases"],
-    queryFn: api_listCompletedCases,
+  const { data: result = { cases: [], total: 0 }, isLoading, isError, error } = useQuery({
+    queryKey: ["completed-cases", page, search],
+    queryFn: () => {
+      const params: ListCompletedCasesInput = {
+        limit: ITEMS_PER_PAGE,
+        offset: page * ITEMS_PER_PAGE,
+        search,
+      };
+      return api_listCompletedCases(params);
+    },
   });
+  const completedCasesData = result.cases ?? [];
+  const total = result.total ?? 0;
   const { data: customers = [] } = useQuery({ queryKey: ["customers"], queryFn: api_listCustomers });
   const { data: banks = [] } = useQuery({ queryKey: ["banks"], queryFn: api_listBanks });
   const { data: branches = [] } = useQuery({ queryKey: ["branches"], queryFn: api_listBranches });
@@ -52,25 +67,7 @@ function Page() {
   const bankName = useMemo(() => new Map(banks.map((b) => [b.id, b.name])), [banks]);
   const branchName = useMemo(() => new Map(branches.map((b) => [b.id, b.name])), [branches]);
 
-  const filteredCases = useMemo(() => {
-    if (!search.trim()) return completedCases;
-    const term = search.toLowerCase();
-    return completedCases.filter((c) =>
-      [
-        c.caseNumber,
-        c.requestNumber,
-        customerName.get(c.customerId) ?? "",
-        bankName.get(c.bankId) ?? "",
-        branchName.get(c.branchId) ?? "",
-        c.city ?? "",
-        c.propertyAddress ?? "",
-        c.fairMarketValue ?? "",
-      ]
-        .join(" ")
-        .toLowerCase()
-        .includes(term),
-    );
-  }, [completedCases, search, customerName, bankName, branchName]);
+  const totalPages = Math.max(1, Math.ceil(total / ITEMS_PER_PAGE));
 
   return (
     <div className="space-y-6">
@@ -78,11 +75,13 @@ function Page() {
         title="Completed Cases"
         description="All valuation cases that have been completed."
         actions={
-          <SearchInput
-            placeholder="Search completed cases..."
-            value={search}
-            onValueChange={setSearch}
-          />
+          <div className="flex items-center gap-2">
+            <SearchInput
+              placeholder="Search completed cases..."
+              value={search}
+              onValueChange={setSearch}
+            />
+          </div>
         }
       />
 
@@ -90,9 +89,9 @@ function Page() {
         <CardHeader>
           <CardTitle>
             Completed Cases
-            {filteredCases.length > 0 && (
+            {completedCasesData.length > 0 && (
               <span className="ml-2 text-sm font-normal text-muted-foreground">
-                ({filteredCases.length})
+                ({completedCasesData.length})
               </span>
             )}
           </CardTitle>
@@ -108,7 +107,7 @@ function Page() {
                 Error loading cases: {(error as Error).message}
               </p>
             </div>
-          ) : filteredCases.length === 0 ? (
+          ) : completedCasesData.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-12 text-center">
               <div className="rounded-full bg-muted p-4 mb-4">
                 <Search className="h-8 w-8 text-muted-foreground" />
@@ -168,7 +167,7 @@ function Page() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {filteredCases.map((c) => (
+                  {completedCasesData.map((c) => (
                     <TableRow
                       key={c.id}
                       className="cursor-pointer hover:bg-muted/50"
@@ -236,8 +235,37 @@ function Page() {
               </Table>
             </div>
           )}
+
+          {/* Pagination */}
+          {totalPages > 1 && (
+            <div className="flex items-center justify-center gap-2 mt-4">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setPage(Math.max(0, page - 1))}
+                disabled={page === 0}
+              >
+                Previous
+              </Button>
+              <span className="text-sm text-muted-foreground">
+                Page {page + 1} of {totalPages}
+              </span>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setPage(Math.min(totalPages - 1, page + 1))}
+                disabled={page === totalPages - 1}
+              >
+                Next
+              </Button>
+            </div>
+          )}
         </CardContent>
       </Card>
+
+      <div className="text-sm text-muted-foreground">
+        Total: {total}
+      </div>
     </div>
   );
 }
