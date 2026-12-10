@@ -647,7 +647,9 @@ function Page() {
   // Fall back to the stored id if a related record was removed, so nothing reads blank.
   const customerName = customer?.name ?? valuationCase.customerId;
   const bankName = bank?.name ?? valuationCase.bankId;
-  const isAnkurUser = currentUser?.email?.trim().toLowerCase() === "ankur@jballp.com";
+  const normalizedBankName = bankName.trim().toLowerCase();
+  const isBoiBank = normalizedBankName === "bank of india";
+  const isUnionBank = normalizedBankName === "union bank of india" || normalizedBankName === "union bank";
   const branchName = branch?.name ?? valuationCase.branchId;
   const canEditValuation =
     (isMaker &&
@@ -1244,7 +1246,7 @@ function Page() {
                               Edit
                             </Button>
                           )}
-                        <Button
+                        {isBoiBank && (<Button
                           variant="outline"
                           size="sm"
                           onClick={() => {
@@ -1267,8 +1269,8 @@ function Page() {
                         >
                           <FileText className="mr-2 h-4 w-4" />
                           BOI Docx
-                        </Button>
-                        {isAnkurUser && (
+                        </Button>)}
+                        {isUnionBank && (
                           <Button
                             variant="outline"
                             size="sm"
@@ -1294,101 +1296,6 @@ function Page() {
                             Union Bank Docx
                           </Button>
                         )}
-                        <DropdownMenu>
-                          <DropdownMenuTrigger asChild>
-                            <Button variant="outline" size="sm">
-                              <FileText className="mr-2 h-4 w-4" />
-                              Download
-                              <ChevronDown className="ml-2 h-4 w-4" />
-                            </Button>
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end">
-                            <DropdownMenuSub>
-                              <DropdownMenuSubTrigger>
-                                <FileText className="h-4 w-4" />
-                                Standard
-                              </DropdownMenuSubTrigger>
-                              <DropdownMenuSubContent>
-                                <DropdownMenuItem className="maker-valuation-pdf-download" onSelect={() => {
-                                  void (async () => {
-                                    try {
-                                      const result = await (
-                                        await import("@/data/makerValuation.functions")
-                                      ).api_downloadMakerValuationPdf(valuationCase.id);
-                                      const link = document.createElement("a");
-                                      link.href = `data:application/pdf;base64,${result.pdfBase64}`;
-                                      link.download = result.filename;
-                                      document.body.appendChild(link);
-                                      link.click();
-                                      document.body.removeChild(link);
-                                      toast.success("Standard PDF downloaded");
-                                    } catch (error) {
-                                      toast.error("Failed to download standard PDF");
-                                      console.error("Download error:", error);
-                                    }
-                                  })();
-                                }}>
-                                  <FileText className="h-4 w-4" />
-                                  PDF
-                                </DropdownMenuItem>
-                                <DropdownMenuItem onSelect={() => {
-                                  void downloadMakerValuationDocx(makerValuation);
-                                }}>
-                                  <FileText className="h-4 w-4" />
-                                  DOCX
-                                </DropdownMenuItem>
-                              </DropdownMenuSubContent>
-                            </DropdownMenuSub>
-                            <DropdownMenuSub>
-                              <DropdownMenuSubTrigger>
-                                <FileText className="h-4 w-4" />
-                                BOI
-                              </DropdownMenuSubTrigger>
-                              <DropdownMenuSubContent>
-                                <DropdownMenuItem className="maker-valuation-pdf-download" onSelect={() => {
-                                  void (async () => {
-                                    try {
-                                      const result = await api_downloadMakerValuationReport(valuationCase.id);
-                                      const link = document.createElement("a");
-                                      link.href = `data:application/pdf;base64,${result.pdfBase64}`;
-                                      link.download = result.pdfFilename;
-                                      document.body.appendChild(link);
-                                      link.click();
-                                      document.body.removeChild(link);
-                                      toast.success("BOI PDF downloaded");
-                                    } catch (error) {
-                                      toast.error("Failed to download BOI PDF");
-                                      console.error("BOI PDF error:", error);
-                                    }
-                                  })();
-                                }}>
-                                  <FileText className="h-4 w-4" />
-                                  PDF
-                                </DropdownMenuItem>
-                                <DropdownMenuItem onSelect={() => {
-                                  void (async () => {
-                                    try {
-                                      const result = await api_downloadMakerValuationReport(valuationCase.id);
-                                      const link = document.createElement("a");
-                                      link.href = `data:application/vnd.openxmlformats-officedocument.wordprocessingml.document;base64,${result.docxBase64}`;
-                                      link.download = result.docxFilename;
-                                      document.body.appendChild(link);
-                                      link.click();
-                                      document.body.removeChild(link);
-                                      toast.success("BOI DOCX downloaded");
-                                    } catch (error) {
-                                      toast.error("Failed to download BOI DOCX");
-                                      console.error("BOI DOCX error:", error);
-                                    }
-                                  })();
-                                }}>
-                                  <FileText className="h-4 w-4" />
-                                  DOCX
-                                </DropdownMenuItem>
-                              </DropdownMenuSubContent>
-                            </DropdownMenuSub>
-                          </DropdownMenuContent>
-                          </DropdownMenu>
                         </div>
 
                       </CardContent>
