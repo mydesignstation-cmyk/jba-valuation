@@ -38,6 +38,7 @@ import {
   generateMakerValuationReportPdf,
   MAKER_VALUATION_REPORT_TEMPLATE_ID,
 } from "@/server/makerValuationReport.server";
+import { generateUnionBankMakerValuationReportDocx } from "@/server/unionBankMakerValuationReport.server";
 import { makerValuationSections } from "@/lib/makerValuationFields";
 
 // ============================================================================
@@ -1040,13 +1041,8 @@ export async function api_listCompletedCases(): Promise<CompletedCase[]> {
   }
 }
 
-// Temporary demo delay for case-page loading. Remove after review.
-const CASE_PAGE_LOADING_DELAY_MS = 10_000;
-
 export async function api_getCase(id: string): Promise<ValuationCase | undefined> {
   try {
-    await new Promise((resolve) => setTimeout(resolve, CASE_PAGE_LOADING_DELAY_MS));
-
     const rows = await getDb().select().from(cases).where(eq(cases.id, id)).limit(1);
 
     if (!rows || rows.length === 0) return undefined;
@@ -3154,6 +3150,29 @@ export async function api_downloadMakerValuationReport(
     pdfFilename: `${fileBase}.pdf`,
     pdfBase64: "",
     docxFilename: `${fileBase}.docx`,
+    docxBase64,
+  };
+}
+
+/** Generate the first three Union Bank DOCX pages without caching. */
+export async function api_downloadUnionMakerValuationReport(
+  caseId: string,
+): Promise<{ templateId: "UNION"; docxFilename: string; docxBase64: string }> {
+  const valuation = await api_getMakerValuation(caseId);
+  if (!valuation) throw new Error("Maker Valuation not found");
+
+  const caseRows = await getDb()
+    .select({ caseNumber: cases.case_number })
+    .from(cases)
+    .where(eq(cases.id, caseId))
+    .limit(1);
+  const caseNumber = caseRows[0]?.caseNumber || caseId;
+  const safeCaseNumber = caseNumber.replace(/^VAL[-_]?/i, "").replace(/[^\w.-]+/g, "_");
+  const docxBase64 = await generateUnionBankMakerValuationReportDocx(valuation);
+
+  return {
+    templateId: "UNION",
+    docxFilename: `VAL-${safeCaseNumber}-UNION.docx`,
     docxBase64,
   };
 }
