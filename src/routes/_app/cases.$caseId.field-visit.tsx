@@ -522,7 +522,7 @@ function GpsPanel({
  * schema still requires the values to be present and valid).
  */
 function visitToFormValues(visit: FieldVisit): FieldVisitFormValues {
-  const num = (v: number | undefined) => (v != null ? String(v) : "");
+  const num = (v: string | number | undefined) => (v != null ? String(v) : "");
   return {
     personMet: visit.personMet ?? "",
     personPhone: visit.personPhone ?? "",

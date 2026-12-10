@@ -54,7 +54,7 @@ import { api_listCheckerCases, api_assignMaker } from "@/data/case.functions";
 import { api_listCustomers } from "@/data/customer.functions";
 import { api_listBanks } from "@/data/bank.functions";
 import { api_listBranches } from "@/data/branch.functions";
-import { listSiteEngineers, listAssignmentUsers, listMakers, listUploaders } from "@/services/user.service";
+import { listSiteEngineers, listAssignmentUsers, listMakers } from "@/services/user.service";
 import type { ValuationCase } from "@/types";
 
 type CheckerCase = ValuationCase & {
@@ -78,23 +78,48 @@ function Page() {
   const [filterBranch, setFilterBranch] = useState("");
   const [filterEngineer, setFilterEngineer] = useState("");
   const [filterMaker, setFilterMaker] = useState("");
-  const [filterUploader, setFilterUploader] = useState("");
   const [assignCase, setAssignCase] = useState<ValuationCase | null>(null);
   const [isAssigning, setIsAssigning] = useState(false);
+  const [page, setPage] = useState(0);
+  const ITEMS_PER_PAGE = 10;
 
   const {
-    data: cases = [],
+    data: result = { cases: [], total: 0 },
     isLoading,
     isError,
     error,
   } = useQuery({
-    queryKey: ["checker-cases"],
+    queryKey: [
+      "checker-cases",
+      page,
+      search,
+      filterStage,
+      filterBank,
+      filterBranch,
+      filterEngineer,
+      filterMaker,
+    ],
     queryFn: async () => {
       const token = await getSessionToken();
       if (!token) throw new Error("Not authenticated");
-      return api_listCheckerCases(token);
+      const input: Parameters<typeof api_listCheckerCases>[0] = {
+        token,
+        limit: ITEMS_PER_PAGE,
+        offset: page * ITEMS_PER_PAGE,
+        search,
+      };
+      if (filterStage) input.stage = filterStage;
+      if (filterBank) input.bankId = filterBank;
+      if (filterBranch) input.branchId = filterBranch;
+      if (filterEngineer) input.assignedEngineerId = filterEngineer;
+      if (filterMaker) input.assignedMakerId = filterMaker;
+      // Note: filterUploader is client-side only since api_listCheckerCases doesn't support it
+
+      return api_listCheckerCases(input);
     },
   });
+  const casesData = result.cases ?? [];
+  const total = result.total ?? 0;
   const { data: engineers = [] } = useQuery({
     queryKey: ["site-engineers"],
     queryFn: listSiteEngineers,
@@ -113,19 +138,17 @@ function Page() {
     queryFn: listAssignmentUsers,
   });
 
-  const { data: uploaders = [] } = useQuery({ queryKey: ["uploaders"], queryFn: listUploaders });
-
   const makersList = useMemo(() => assignmentUsers.filter((u) => u.role === "MAKER"), [assignmentUsers]);
   const customerPhone = useMemo(() => new Map(customers.map((c) => [c.id, c.contact])), [customers]);
   const engineerName = useMemo(() => new Map(engineers.map((e) => [e.id, e.name])), [engineers]);
   const assignmentUserName = useMemo(() => new Map(assignmentUsers.map((u) => [u.id, u.name])), [assignmentUsers]);
 
-  const hasActiveFilters = !!(filterStage || filterBank || filterBranch || filterEngineer || filterMaker || filterUploader);
-  const clearFilters = () => { setFilterStage(""); setFilterBank(""); setFilterBranch(""); setFilterEngineer(""); setFilterMaker(""); setFilterUploader(""); };
+  const hasActiveFilters = !!(filterStage || filterBank || filterBranch || filterEngineer || filterMaker);
+  const clearFilters = () => { setFilterStage(""); setFilterBank(""); setFilterBranch(""); setFilterEngineer(""); setFilterMaker(""); setPage(0); };
 
   const filteredCases = useMemo(() => {
     const term = search.toLowerCase();
-    return cases
+    return casesData
       .filter((c) => {
         const cc = c as CheckerCase;
         const haystack = [
@@ -145,11 +168,10 @@ function Page() {
         if (filterBranch && c.branchId !== filterBranch) return false;
         if (filterEngineer && c.assignedEngineerId !== filterEngineer) return false;
         if (filterMaker && c.assignedMakerId !== filterMaker) return false;
-        if (filterUploader && c.uploadedById !== filterUploader) return false;
         return true;
       })
       .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
-  }, [cases, search, engineerName, customerPhone, filterStage, filterBank, filterBranch, filterEngineer, filterMaker, filterUploader]);
+  }, [casesData, search, engineerName, customerPhone, filterStage, filterBank, filterBranch, filterEngineer, filterMaker]);
 
   const handleAssign = async (makerId: string) => {
     if (!assignCase) return;
@@ -251,14 +273,8 @@ function Page() {
             {makersList.map((m) => <SelectItem key={m.id} value={m.id}>{m.name}</SelectItem>)}
           </SelectContent>
         </Select>
-        <Select value={filterUploader} onValueChange={setFilterUploader}>
-          <SelectTrigger className="h-8 w-[130px] text-xs"><SelectValue placeholder="Uploader" /></SelectTrigger>
-          <SelectContent>
-            {uploaders.map((u) => <SelectItem key={u.id} value={u.id}>{u.name}</SelectItem>)}
-          </SelectContent>
-        </Select>
         {(hasActiveFilters || search) && (
-          <span className="text-xs text-muted-foreground">Total: {filteredCases.length}</span>
+          <span className="text-xs text-muted-foreground">Total: {total}</span>
         )}
         {hasActiveFilters && (
           <Button variant="ghost" size="sm" className="h-8 px-2 text-xs text-muted-foreground" onClick={clearFilters}>
@@ -404,6 +420,31 @@ function Page() {
           )}
         </CardContent>
       </Card>
+
+      {/* Pagination */}
+      {total > 0 && (
+        <div className="flex items-center justify-center gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setPage(Math.max(0, page - 1))}
+            disabled={page === 0}
+          >
+            Previous
+          </Button>
+          <span className="text-sm text-muted-foreground">
+            Page {page + 1} of {Math.ceil(total / ITEMS_PER_PAGE)}
+          </span>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setPage(Math.min(Math.ceil(total / ITEMS_PER_PAGE) - 1, page + 1))}
+            disabled={page === Math.ceil(total / ITEMS_PER_PAGE) - 1}
+          >
+            Next
+          </Button>
+        </div>
+      )}
 
       <AssignMakerDialog
         open={!!assignCase}

@@ -48,24 +48,41 @@ function Page() {
   const [filterStage, setFilterStage] = useState("");
   const [filterBank, setFilterBank] = useState("");
   const [filterBranch, setFilterBranch] = useState("");
+  const [page, setPage] = useState(0);
+  const ITEMS_PER_PAGE = 10;
 
   const {
-    data: cases = [],
+    data: result = { cases: [], total: 0 },
     isLoading,
     isError,
     error,
   } = useQuery({
-    // Shares the same cache key as the uploader dashboard so the two views stay
-    // in sync. Returns both UPLOADER_PENDING (awaiting upload) and COMPLETED
-    // (already closed) cases, split into tabs below.
-    queryKey: ["uploader-dashboard-cases"],
+    queryKey: [
+      "uploader-dashboard-cases",
+      page,
+      search,
+      filterStage,
+      filterBank,
+      filterBranch,
+    ],
     queryFn: async () => {
       const token = await getSessionToken();
       if (!token) throw new Error("Not authenticated");
-      return api_listUploaderDashboardCases(token);
+      const input: Parameters<typeof api_listUploaderDashboardCases>[0] = {
+        token,
+        limit: ITEMS_PER_PAGE,
+        offset: page * ITEMS_PER_PAGE,
+        search,
+      };
+      if (filterStage) input.stage = filterStage;
+      if (filterBank) input.bankId = filterBank;
+      if (filterBranch) input.branchId = filterBranch;
+
+      return api_listUploaderDashboardCases(input);
     },
   });
-
+  const casesData = result.cases ?? [];
+  const total = result.total ?? 0;
   const { data: customers = [] } = useQuery({ queryKey: ["customers"], queryFn: api_listCustomers });
   const { data: banks = [] } = useQuery({ queryKey: ["banks"], queryFn: api_listBanks });
   const { data: branches = [] } = useQuery({ queryKey: ["branches"], queryFn: api_listBranches });
@@ -76,7 +93,7 @@ function Page() {
   const branchName = useMemo(() => new Map(branches.map((b) => [b.id, b.name])), [branches]);
 
   const hasActiveFilters = !!(filterStage || filterBank || filterBranch);
-  const clearFilters = () => { setFilterStage(""); setFilterBank(""); setFilterBranch(""); };
+  const clearFilters = () => { setFilterStage(""); setFilterBank(""); setFilterBranch(""); setPage(0); };
 
   const filterAndSort = (list: ValuationCase[]) => {
     const term = search.toLowerCase();
@@ -100,14 +117,14 @@ function Page() {
   };
 
   const pendingCases = useMemo(
-    () => filterAndSort(cases.filter((c) => isUploaderCasePending(c.stage))),
+    () => filterAndSort(casesData.filter((c) => isUploaderCasePending(c.stage))),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [cases, search, filterStage, filterBank, filterBranch, customerName, customerPhone, bankName, branchName],
+    [casesData, search, filterStage, filterBank, filterBranch, customerName, customerPhone, bankName, branchName],
   );
   const completedCases = useMemo(
-    () => filterAndSort(cases.filter((c) => !isUploaderCasePending(c.stage))),
+    () => filterAndSort(casesData.filter((c) => !isUploaderCasePending(c.stage))),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [cases, search, filterStage, filterBank, filterBranch, customerName, customerPhone, bankName, branchName],
+    [casesData, search, filterStage, filterBank, filterBranch, customerName, customerPhone, bankName, branchName],
   );
 
   const renderList = (list: ValuationCase[], emptyMessage: string) => {
@@ -233,7 +250,7 @@ function Page() {
           </SelectContent>
         </Select>
         {(hasActiveFilters || search) && (
-          <span className="text-xs text-muted-foreground">Total: {pendingCases.length + completedCases.length}</span>
+          <span className="text-xs text-muted-foreground">Total: {total}</span>
         )}
         {hasActiveFilters && (
           <Button variant="ghost" size="sm" className="h-8 px-2 text-xs text-muted-foreground" onClick={clearFilters}>
@@ -283,6 +300,31 @@ function Page() {
           </Tabs>
         </CardContent>
       </Card>
+
+      {/* Pagination */}
+      {total > 0 && (
+        <div className="flex items-center justify-center gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setPage(Math.max(0, page - 1))}
+            disabled={page === 0}
+          >
+            Previous
+          </Button>
+          <span className="text-sm text-muted-foreground">
+            Page {page + 1} of {Math.ceil(total / ITEMS_PER_PAGE)}
+          </span>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setPage(Math.min(Math.ceil(total / ITEMS_PER_PAGE) - 1, page + 1))}
+            disabled={page === Math.ceil(total / ITEMS_PER_PAGE) - 1}
+          >
+            Next
+          </Button>
+        </div>
+      )}
     </div>
   );
 }

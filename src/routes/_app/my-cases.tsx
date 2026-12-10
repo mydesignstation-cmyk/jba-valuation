@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import {
   Table,
   TableBody,
@@ -45,20 +46,24 @@ export const Route = createFileRoute("/_app/my-cases")({
 function Page() {
   const navigate = useNavigate();
   const [search, setSearch] = useState("");
+  const [page, setPage] = useState(0);
+  const ITEMS_PER_PAGE = 10;
 
   const {
-    data: cases = [],
+    data: result = { cases: [], total: 0 },
     isLoading,
     isError,
     error,
   } = useQuery({
-    queryKey: ["my-cases"],
+    queryKey: ["my-cases", page, search],
     queryFn: async () => {
       const token = await getSessionToken();
       if (!token) throw new Error("Not authenticated");
-      return api_listMyCases(token);
+      return api_listMyCases({ token, limit: ITEMS_PER_PAGE, offset: page * ITEMS_PER_PAGE, search });
     },
   });
+  const casesData = result.cases ?? [];
+  const total = result.total ?? 0;
   const { data: customers = [] } = useQuery({
     queryKey: ["customers"],
     queryFn: api_listCustomers,
@@ -73,7 +78,7 @@ function Page() {
 
   const filteredCases = useMemo(() => {
     const term = search.toLowerCase();
-    return cases
+    return casesData
       .filter((c) => {
         const haystack = [
           c.caseNumber,
@@ -88,7 +93,7 @@ function Page() {
         return haystack.includes(term);
       })
       .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
-  }, [cases, search, customerName, customerPhone, bankName, branchName]);
+  }, [casesData, search, customerName, customerPhone, bankName, branchName]);
 
   // Split the engineer's cases by whether their field visit is still pending.
   const pendingCases = useMemo(
@@ -264,6 +269,31 @@ function Page() {
           </Tabs>
         </CardContent>
       </Card>
+
+      {/* Pagination */}
+      {total > 0 && (
+        <div className="flex items-center justify-center gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setPage(Math.max(0, page - 1))}
+            disabled={page === 0}
+          >
+            Previous
+          </Button>
+          <span className="text-sm text-muted-foreground">
+            Page {page + 1} of {Math.ceil(total / ITEMS_PER_PAGE)}
+          </span>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setPage(Math.min(Math.ceil(total / ITEMS_PER_PAGE) - 1, page + 1))}
+            disabled={page === Math.ceil(total / ITEMS_PER_PAGE) - 1}
+          >
+            Next
+          </Button>
+        </div>
+      )}
     </div>
   );
 }

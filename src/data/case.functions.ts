@@ -25,8 +25,9 @@ import {
   api_holdCase as db_holdCase,
   api_resumeCase as db_resumeCase,
   api_listCompletedCases as db_listCompletedCases,
+  api_getDashboardStatsByToken as db_getDashboardStatsByToken,
 } from "@/server/api.server";
-import type { ValuationCase } from "@/types";
+import type { ValuationCase, DashboardStats } from "@/types";
 import type { CompletedCase } from "@/server/api.server";
 
 export type ListCasesInput = {
@@ -90,7 +91,7 @@ const listCasesFn = createServerFn({ method: "GET" })
 // The server verifies the token with Neon Auth and derives the engineer id from
 // the verified response, so the browser is not the authority on identity.
 const listMyCasesFn = createServerFn({ method: "GET" })
-  .validator((token: string) => token)
+  .validator((input: { token: string; limit?: number; offset?: number; search?: string; stage?: string }) => input)
   .handler(({ data }) => db_listMyCases(data));
 
 // Checker queue + Maker "my cases": the client passes only its Neon Auth
@@ -98,11 +99,11 @@ const listMyCasesFn = createServerFn({ method: "GET" })
 // makers) derives the maker id from the verified token — never trusting a
 // client-supplied id or role.
 const listCheckerCasesFn = createServerFn({ method: "GET" })
-  .validator((token: string) => token)
+  .validator((input: { token: string; limit?: number; offset?: number; search?: string; stage?: string; bankId?: string; branchId?: string; assignedEngineerId?: string; assignedMakerId?: string }) => input)
   .handler(({ data }) => db_listCheckerCases(data));
 
 const listMakerCasesFn = createServerFn({ method: "GET" })
-  .validator((token: string) => token)
+  .validator((input: { token: string; limit?: number; offset?: number; search?: string; stage?: string; bankId?: string; branchId?: string; assignedEngineerId?: string; assignedCheckerId?: string; assignedUploaderId?: string }) => input)
   .handler(({ data }) => db_listMakerCases(data));
 
 const assignMakerFn = createServerFn({ method: "POST" })
@@ -122,11 +123,11 @@ const submitToUploaderFn = createServerFn({ method: "POST" })
   .handler(({ data }) => db_submitToUploader(data.token, data.caseId));
 
 const listUploaderCasesFn = createServerFn({ method: "GET" })
-  .validator((token: string) => token)
+  .validator((input: { token: string; limit?: number; offset?: number; search?: string; stage?: string }) => input)
   .handler(({ data }) => db_listUploaderCases(data));
 
 const listUploaderDashboardCasesFn = createServerFn({ method: "GET" })
-  .validator((token: string) => token)
+  .validator((input: { token: string; limit?: number; offset?: number; search?: string; stage?: string; bankId?: string; branchId?: string }) => input)
   .handler(({ data }) => db_listUploaderDashboardCases(data));
 
 const markUploadCompletedFn = createServerFn({ method: "POST" })
@@ -165,8 +166,8 @@ export function api_listCases(input?: ListCasesInput): Promise<{ cases: Valuatio
  * Cases assigned to the currently authenticated Site Engineer.
  * Pass the Neon Auth session token; the server verifies it and derives the id.
  */
-export function api_listMyCases(token: string): Promise<ValuationCase[]> {
-  return listMyCasesFn({ data: token });
+export function api_listMyCases(input: { token: string; limit?: number; offset?: number; search?: string; stage?: string }): Promise<{ cases: ValuationCase[]; total: number }> {
+  return listMyCasesFn({ data: input });
 }
 
 export function api_getCase(id: string): Promise<ValuationCase | undefined> {
@@ -193,16 +194,16 @@ export function api_deleteCase(id: string): Promise<boolean> {
  * Not filtered by checker id — all Checkers see the same cases. Pass the Neon
  * Auth session token; the server verifies it and enforces the CHECKER role.
  */
-export function api_listCheckerCases(token: string): Promise<ValuationCase[]> {
-  return listCheckerCasesFn({ data: token });
+export function api_listCheckerCases(input: { token: string; limit?: number; offset?: number; search?: string; stage?: string; bankId?: string; branchId?: string; assignedEngineerId?: string; assignedMakerId?: string }): Promise<{ cases: (ValuationCase & { customerName?: string; bankName?: string; branchName?: string })[]; total: number }> {
+  return listCheckerCasesFn({ data: input });
 }
 
 /**
  * Cases assigned to the currently authenticated Maker. Pass the Neon Auth
  * session token; the server verifies it and derives the maker id from the token.
  */
-export function api_listMakerCases(token: string): Promise<ValuationCase[]> {
-  return listMakerCasesFn({ data: token });
+export function api_listMakerCases(input: { token: string; limit?: number; offset?: number; search?: string; stage?: string; bankId?: string; branchId?: string; assignedEngineerId?: string; assignedCheckerId?: string; assignedUploaderId?: string }): Promise<{ cases: ValuationCase[]; total: number }> {
+  return listMakerCasesFn({ data: input });
 }
 
 /**
@@ -250,8 +251,8 @@ export function api_submitToUploader(token: string, caseId: string): Promise<Val
  * Cases in the Uploader queue (awaiting final upload). Not filtered by user id.
  * Pass the Neon Auth session token; the server verifies the UPLOADER role.
  */
-export function api_listUploaderCases(token: string): Promise<ValuationCase[]> {
-  return listUploaderCasesFn({ data: token });
+export function api_listUploaderCases(input: { token: string; limit?: number; offset?: number; search?: string; stage?: string }): Promise<{ cases: ValuationCase[]; total: number }> {
+  return listUploaderCasesFn({ data: input });
 }
 
 /**
@@ -260,8 +261,8 @@ export function api_listUploaderCases(token: string): Promise<ValuationCase[]> {
  * personal Pending/Completed dashboard split. Pass the Neon Auth session token;
  * the server verifies the UPLOADER role.
  */
-export function api_listUploaderDashboardCases(token: string): Promise<ValuationCase[]> {
-  return listUploaderDashboardCasesFn({ data: token });
+export function api_listUploaderDashboardCases(input: { token: string; limit?: number; offset?: number; search?: string; stage?: string; bankId?: string; branchId?: string }): Promise<{ cases: ValuationCase[]; total: number }> {
+  return listUploaderDashboardCasesFn({ data: input });
 }
 
 /**
@@ -298,4 +299,54 @@ export function api_listCompletedCases(
   input?: ListCompletedCasesInput,
 ): Promise<{ cases: CompletedCase[]; total: number }> {
   return listCompletedCasesFn({ data: input });
+}
+
+// ============================================================================
+// DASHBOARD STATISTICS (SQL Aggregates)
+// ============================================================================
+
+/**
+ * Get dashboard statistics using SQL COUNT and GROUP BY instead of fetching all cases.
+ * This replaces the large case fetch in the dashboard to reduce Neon network transfer.
+ */
+export function api_getDashboardStats(token: string): Promise<DashboardStats> {
+  return getDashboardStatsFn({ data: token });
+}
+
+const getDashboardStatsFn = createServerFn({ method: "GET" })
+  .validator((token: string) => token)
+  .handler(({ data }) => db_getDashboardStatsByToken(data));
+
+// ============================================================================
+// BACKWARD COMPATIBILITY WRAPPERS
+// ============================================================================
+
+/** Wrapper for api_listMyCases that returns only cases array (for older callers) */
+export async function api_listMyCasesOld(token: string): Promise<ValuationCase[]> {
+  const result = await api_listMyCases({ token, limit: 10000, offset: 0 });
+  return result.cases;
+}
+
+/** Wrapper for api_listCheckerCases that returns only cases array (for older callers) */
+export async function api_listCheckerCasesOld(token: string): Promise<ValuationCase[]> {
+  const result = await api_listCheckerCases({ token, limit: 10000, offset: 0 });
+  return result.cases;
+}
+
+/** Wrapper for api_listMakerCases that returns only cases array (for older callers) */
+export async function api_listMakerCasesOld(token: string): Promise<ValuationCase[]> {
+  const result = await api_listMakerCases({ token, limit: 10000, offset: 0 });
+  return result.cases;
+}
+
+/** Wrapper for api_listUploaderCases that returns only cases array (for older callers) */
+export async function api_listUploaderCasesOld(token: string): Promise<ValuationCase[]> {
+  const result = await api_listUploaderCases({ token, limit: 10000, offset: 0 });
+  return result.cases;
+}
+
+/** Wrapper for api_listUploaderDashboardCases that returns only cases array (for older callers) */
+export async function api_listUploaderDashboardCasesOld(token: string): Promise<ValuationCase[]> {
+  const result = await api_listUploaderDashboardCases({ token, limit: 10000, offset: 0 });
+  return result.cases;
 }

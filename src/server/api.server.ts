@@ -24,7 +24,24 @@ import type {
   FieldVisit,
   Role,
   MakerValuation,
+  CaseStage,
 } from "@/types";
+
+// Import STAGE_ORDER for dashboard calculations
+const STAGE_ORDER: CaseStage[] = [
+  "CREATED",
+  "ASSIGNED",
+  "FIELD_VISIT_PENDING",
+  "FIELD_VISIT_SUBMITTED",
+  "HOLD",
+  "MAKER_ASSIGNED",
+  "MAKER_PENDING",
+  "MAKER_COMPLETED",
+  "CHECKER_PENDING",
+  "CHECKER_COMPLETED",
+  "UPLOADER_PENDING",
+  "COMPLETED",
+];
 import { requireServerUser } from "@/server/auth.server";
 import { fieldVisitFormSchema } from "@/schemas/fieldVisit.schema";
 import {
@@ -1232,18 +1249,66 @@ export async function api_deleteCase(id: string): Promise<boolean> {
  * their own verified user id, and cannot forge a token for another engineer to
  * view someone else's cases. Only SITE_ENGINEER sessions are permitted here.
  */
-export async function api_listMyCases(token: string | null | undefined): Promise<ValuationCase[]> {
-  const user = await requireServerUser(token, "SITE_ENGINEER");
+export async function api_listMyCases(
+  input?: {
+    token: string;
+    limit?: number;
+    offset?: number;
+    search?: string;
+    stage?: string;
+  },
+): Promise<{ cases: ValuationCase[]; total: number }> {
+  const { token, limit = 10, offset = 0, search = "", stage } = input ?? {};
 
   try {
+    const user = await requireServerUser(token, "SITE_ENGINEER");
+
+    const conditions: SQL[] = [eq(cases.assigned_engineer_id, user.id)];
+
+    if (search) {
+      conditions.push(
+        or(
+          ilike(cases.case_number, `%${search}%`),
+          ilike(cases.request_number, `%${search}%`),
+          ilike(customers.name, `%${search}%`),
+          ilike(banks.name, `%${search}%`),
+          ilike(branches.name, `%${search}%`),
+        )!,
+      );
+    }
+    if (stage) {
+      conditions.push(eq(cases.stage, stage));
+    }
+
+    const whereClause = and(...conditions);
+
     const rows = await getDb()
       .select({ case: cases, visitDate: fieldVisits.visit_date })
       .from(cases)
+      .leftJoin(customers, eq(cases.customer_id, customers.id))
+      .leftJoin(banks, eq(cases.bank_id, banks.id))
+      .leftJoin(branches, eq(cases.branch_id, branches.id))
       .leftJoin(fieldVisits, eq(fieldVisits.case_id, cases.id))
-      .where(eq(cases.assigned_engineer_id, user.id))
-      .orderBy(cases.created_at);
+      .where(whereClause)
+      .orderBy(desc(cases.updated_at))
+      .limit(limit)
+      .offset(offset);
 
-    return rows.map((r) => mapCaseRow(r.case, r.visitDate));
+    let total = 0;
+    const totalResult = await getDb()
+      .select({ count: count() })
+      .from(cases)
+      .leftJoin(customers, eq(cases.customer_id, customers.id))
+      .leftJoin(banks, eq(cases.bank_id, banks.id))
+      .leftJoin(branches, eq(cases.branch_id, branches.id))
+      .leftJoin(fieldVisits, eq(fieldVisits.case_id, cases.id))
+      .where(whereClause);
+    total = Number(totalResult[0]?.count ?? 0);
+
+    return {
+      cases: rows.map((r) => mapCaseRow(r.case, r.visitDate)),
+      total,
+    };
   } catch (error) {
     console.error("Failed to list my cases:", error);
     throw new Error("Failed to load your cases from database");
@@ -1275,11 +1340,54 @@ const CHECKER_QUEUE_STAGES = [
  * Admins/Super Admins are also allowed so their existing access keeps working.
  */
 export async function api_listCheckerCases(
-  token: string | null | undefined,
-): Promise<(ValuationCase & { customerName?: string; bankName?: string; branchName?: string })[]> {
+  input?: {
+    token: string;
+    limit?: number;
+    offset?: number;
+    search?: string;
+    stage?: string;
+    bankId?: string;
+    branchId?: string;
+    assignedEngineerId?: string;
+    assignedMakerId?: string;
+  },
+): Promise<{ cases: (ValuationCase & { customerName?: string; bankName?: string; branchName?: string })[]; total: number }> {
+  const { token, limit = 10, offset = 0, search = "", stage, bankId, branchId, assignedEngineerId, assignedMakerId } = input ?? {};
+
   await requireServerUser(token, "CHECKER", "ADMIN", "SUPER_ADMIN");
 
   try {
+    const conditions: SQL[] = [inArray(cases.stage, [...CHECKER_QUEUE_STAGES])];
+
+    if (search) {
+      conditions.push(
+        or(
+          ilike(cases.case_number, `%${search}%`),
+          ilike(cases.request_number, `%${search}%`),
+          ilike(customers.name, `%${search}%`),
+          ilike(banks.name, `%${search}%`),
+          ilike(branches.name, `%${search}%`),
+        )!,
+      );
+    }
+    if (stage) {
+      conditions.push(eq(cases.stage, stage));
+    }
+    if (bankId) {
+      conditions.push(eq(cases.bank_id, bankId));
+    }
+    if (branchId) {
+      conditions.push(eq(cases.branch_id, branchId));
+    }
+    if (assignedEngineerId) {
+      conditions.push(eq(cases.assigned_engineer_id, assignedEngineerId));
+    }
+    if (assignedMakerId) {
+      conditions.push(eq(cases.assigned_maker_id, assignedMakerId));
+    }
+
+    const whereClause = and(...conditions);
+
     const rows = await getDb()
       .select({
         case: cases,
@@ -1293,18 +1401,34 @@ export async function api_listCheckerCases(
       .leftJoin(banks, eq(cases.bank_id, banks.id))
       .leftJoin(branches, eq(cases.branch_id, branches.id))
       .leftJoin(fieldVisits, eq(fieldVisits.case_id, cases.id))
-      .where(inArray(cases.stage, [...CHECKER_QUEUE_STAGES]))
-      .orderBy(desc(cases.updated_at));
+      .where(whereClause)
+      .orderBy(desc(cases.updated_at))
+      .limit(limit)
+      .offset(offset);
 
-    return rows.map((row) => {
-      const baseCase = mapCaseRow(row.case, row.visitDate);
-      return {
-        ...baseCase,
-        customerName: row.customerName || undefined,
-        bankName: row.bankName || undefined,
-        branchName: row.branchName || undefined,
-      } as ValuationCase & { customerName?: string; bankName?: string; branchName?: string };
-    });
+    let total = 0;
+    const totalResult = await getDb()
+      .select({ count: count() })
+      .from(cases)
+      .leftJoin(customers, eq(cases.customer_id, customers.id))
+      .leftJoin(banks, eq(cases.bank_id, banks.id))
+      .leftJoin(branches, eq(cases.branch_id, branches.id))
+      .leftJoin(fieldVisits, eq(fieldVisits.case_id, cases.id))
+      .where(whereClause);
+    total = Number(totalResult[0]?.count ?? 0);
+
+    return {
+      cases: rows.map((row) => {
+        const baseCase = mapCaseRow(row.case, row.visitDate);
+        return {
+          ...baseCase,
+          customerName: row.customerName || undefined,
+          bankName: row.bankName || undefined,
+          branchName: row.branchName || undefined,
+        } as ValuationCase & { customerName?: string; bankName?: string; branchName?: string };
+      }),
+      total,
+    };
   } catch (error) {
     console.error("Failed to list checker cases:", error);
     throw new Error("Failed to load checker cases from database");
@@ -1319,19 +1443,85 @@ export async function api_listCheckerCases(
  * assigned_maker_id equals their own verified id. Only MAKER sessions permitted.
  */
 export async function api_listMakerCases(
-  token: string | null | undefined,
-): Promise<ValuationCase[]> {
-  const user = await requireServerUser(token, "MAKER");
+  input?: {
+    token: string;
+    limit?: number;
+    offset?: number;
+    search?: string;
+    stage?: string;
+    bankId?: string;
+    branchId?: string;
+    assignedEngineerId?: string;
+    assignedCheckerId?: string;
+    assignedUploaderId?: string;
+  },
+): Promise<{ cases: ValuationCase[]; total: number }> {
+  const { token, limit = 10, offset = 0, search = "", stage, bankId, branchId, assignedEngineerId, assignedCheckerId, assignedUploaderId } = input ?? {};
 
   try {
+    const user = await requireServerUser(token, "MAKER");
+
+    const conditions: SQL[] = [eq(cases.assigned_maker_id, user.id)];
+
+    if (search) {
+      conditions.push(
+        or(
+          ilike(cases.case_number, `%${search}%`),
+          ilike(cases.request_number, `%${search}%`),
+          ilike(customers.name, `%${search}%`),
+          ilike(banks.name, `%${search}%`),
+          ilike(branches.name, `%${search}%`),
+        )!,
+      );
+    }
+    if (stage) {
+      conditions.push(eq(cases.stage, stage));
+    }
+    if (bankId) {
+      conditions.push(eq(cases.bank_id, bankId));
+    }
+    if (branchId) {
+      conditions.push(eq(cases.branch_id, branchId));
+    }
+    if (assignedEngineerId) {
+      conditions.push(eq(cases.assigned_engineer_id, assignedEngineerId));
+    }
+    if (assignedCheckerId) {
+      conditions.push(eq(cases.assigned_by_checker_id, assignedCheckerId));
+    }
+    if (assignedUploaderId) {
+      conditions.push(eq(cases.uploaded_by_id, assignedUploaderId));
+    }
+
+    const whereClause = and(...conditions);
+
     const rows = await getDb()
       .select({ case: cases, visitDate: fieldVisits.visit_date })
       .from(cases)
+      .leftJoin(customers, eq(cases.customer_id, customers.id))
+      .leftJoin(banks, eq(cases.bank_id, banks.id))
+      .leftJoin(branches, eq(cases.branch_id, branches.id))
       .leftJoin(fieldVisits, eq(fieldVisits.case_id, cases.id))
-      .where(eq(cases.assigned_maker_id, user.id))
-      .orderBy(desc(cases.updated_at));
+      .where(whereClause)
+      .orderBy(desc(cases.updated_at))
+      .limit(limit)
+      .offset(offset);
 
-    return rows.map((r) => mapCaseRow(r.case, r.visitDate));
+    let total = 0;
+    const totalResult = await getDb()
+      .select({ count: count() })
+      .from(cases)
+      .leftJoin(customers, eq(cases.customer_id, customers.id))
+      .leftJoin(banks, eq(cases.bank_id, banks.id))
+      .leftJoin(branches, eq(cases.branch_id, branches.id))
+      .leftJoin(fieldVisits, eq(fieldVisits.case_id, cases.id))
+      .where(whereClause);
+    total = Number(totalResult[0]?.count ?? 0);
+
+    return {
+      cases: rows.map((r) => mapCaseRow(r.case, r.visitDate)),
+      total,
+    };
   } catch (error) {
     console.error("Failed to list maker cases:", error);
     throw new Error("Failed to load your cases from database");
@@ -1600,7 +1790,7 @@ function mapFieldVisitRow(row: typeof fieldVisits.$inferSelect): FieldVisit {
   if (row.wings_in_building != null) visit.wingsInBuilding = row.wings_in_building;
   if (row.lifts_staircases != null) visit.liftsStaircases = row.lifts_staircases;
 
-  if (row.year_of_construction != null) visit.yearOfConstruction = row.year_of_construction;
+  if (row.year_of_construction != null) visit.yearOfConstruction = String(row.year_of_construction);
   if (row.construction_stage != null) visit.constructionStage = row.construction_stage;
   if (row.work_description != null) visit.workDescription = row.work_description;
   if (row.flat_identification != null) visit.flatIdentification = row.flat_identification;
@@ -2352,18 +2542,57 @@ export async function api_submitToUploader(
  * access keeps working.
  */
 export async function api_listUploaderCases(
-  token: string | null | undefined,
-): Promise<ValuationCase[]> {
+  input?: {
+    token: string;
+    limit?: number;
+    offset?: number;
+    search?: string;
+    stage?: string;
+  },
+): Promise<{ cases: ValuationCase[]; total: number }> {
+  const { token, limit = 10, offset = 0, search = "", stage } = input ?? {};
+
   await requireServerUser(token, "UPLOADER", "ADMIN", "SUPER_ADMIN");
 
   try {
+    const conditions: SQL[] = [eq(cases.stage, "UPLOADER_PENDING")];
+
+    if (search) {
+      conditions.push(
+        or(
+          ilike(cases.case_number, `%${search}%`),
+          ilike(cases.request_number, `%${search}%`),
+          ilike(customers.name, `%${search}%`),
+          ilike(banks.name, `%${search}%`),
+          ilike(branches.name, `%${search}%`),
+        )!,
+      );
+    }
+    if (stage) {
+      conditions.push(eq(cases.stage, stage));
+    }
+
+    const whereClause = and(...conditions);
+
     const rows = await getDb()
       .select()
       .from(cases)
-      .where(eq(cases.stage, "UPLOADER_PENDING"))
-      .orderBy(cases.created_at);
+      .where(whereClause)
+      .orderBy(cases.created_at)
+      .limit(limit)
+      .offset(offset);
 
-    return rows.map((r) => mapCaseRow(r));
+    let total = 0;
+    const totalResult = await getDb()
+      .select({ count: count() })
+      .from(cases)
+      .where(whereClause);
+    total = Number(totalResult[0]?.count ?? 0);
+
+    return {
+      cases: rows.map((r) => mapCaseRow(r)),
+      total,
+    };
   } catch (error) {
     console.error("Failed to list uploader cases:", error);
     throw new Error("Failed to load uploader cases from database");
@@ -2379,19 +2608,73 @@ export async function api_listUploaderCases(
  * dashboard split. Only UPLOADER (plus admins) sessions permitted.
  */
 export async function api_listUploaderDashboardCases(
-  token: string | null | undefined,
-): Promise<ValuationCase[]> {
+  input?: {
+    token: string;
+    limit?: number;
+    offset?: number;
+    search?: string;
+    stage?: string;
+    bankId?: string;
+    branchId?: string;
+  },
+): Promise<{ cases: ValuationCase[]; total: number }> {
+  const { token, limit = 10, offset = 0, search = "", stage, bankId, branchId } = input ?? {};
+
   await requireServerUser(token, "UPLOADER", "ADMIN", "SUPER_ADMIN");
 
   try {
+    const conditions: SQL[] = [inArray(cases.stage, ["UPLOADER_PENDING", "COMPLETED"])];
+
+    if (search) {
+      conditions.push(
+        or(
+          ilike(cases.case_number, `%${search}%`),
+          ilike(cases.request_number, `%${search}%`),
+          ilike(customers.name, `%${search}%`),
+          ilike(banks.name, `%${search}%`),
+          ilike(branches.name, `%${search}%`),
+        )!,
+      );
+    }
+    if (stage) {
+      conditions.push(eq(cases.stage, stage));
+    }
+    if (bankId) {
+      conditions.push(eq(cases.bank_id, bankId));
+    }
+    if (branchId) {
+      conditions.push(eq(cases.branch_id, branchId));
+    }
+
+    const whereClause = and(...conditions);
+
     const rows = await getDb()
       .select({ case: cases, visitDate: fieldVisits.visit_date })
       .from(cases)
+      .leftJoin(customers, eq(cases.customer_id, customers.id))
+      .leftJoin(banks, eq(cases.bank_id, banks.id))
+      .leftJoin(branches, eq(cases.branch_id, branches.id))
       .leftJoin(fieldVisits, eq(fieldVisits.case_id, cases.id))
-      .where(inArray(cases.stage, ["UPLOADER_PENDING", "COMPLETED"]))
-      .orderBy(cases.created_at);
+      .where(whereClause)
+      .orderBy(cases.created_at)
+      .limit(limit)
+      .offset(offset);
 
-    return rows.map((r) => mapCaseRow(r.case, r.visitDate));
+    let total = 0;
+    const totalResult = await getDb()
+      .select({ count: count() })
+      .from(cases)
+      .leftJoin(customers, eq(cases.customer_id, customers.id))
+      .leftJoin(banks, eq(cases.bank_id, banks.id))
+      .leftJoin(branches, eq(cases.branch_id, branches.id))
+      .leftJoin(fieldVisits, eq(fieldVisits.case_id, cases.id))
+      .where(whereClause);
+    total = Number(totalResult[0]?.count ?? 0);
+
+    return {
+      cases: rows.map((r) => mapCaseRow(r.case, r.visitDate)),
+      total,
+    };
   } catch (error) {
     console.error("Failed to list uploader dashboard cases:", error);
     throw new Error("Failed to load uploader dashboard cases from database");
@@ -3462,4 +3745,203 @@ export async function api_resumeCase(
 
   if (!updated[0]) throw new Error("This case changed before it could be resumed");
   return mapCaseRow(updated[0]);
+}
+
+// ============================================================================
+// DASHBOARD STATISTICS (SQL Aggregates)
+// ============================================================================
+
+/**
+ * Statistics derived from case data via SQL aggregates (COUNT, GROUP BY).
+ * Used by the dashboard to avoid fetching full case records.
+ */
+export interface CaseStageStats {
+  stage: CaseStage;
+  count: number;
+}
+
+/**
+ * Recent cases for the dashboard "Recent Cases" section.
+ * Only fetches the minimum required columns.
+ */
+export interface DashboardRecentCase {
+  id: string;
+  caseNumber: string;
+  stage: CaseStage;
+  createdAt: string;
+}
+
+/**
+ * Full dashboard statistics object.
+ */
+export interface DashboardStats {
+  total: number;
+  completed: number;
+  pending: number;
+  inProgress: number;
+  byStage: Map<CaseStage, number>;
+  recent: DashboardRecentCase[];
+}
+
+/**
+ * Helper to check if a stage is "pending" for a given role.
+ * Mirrors the browser-side isEngineerCasePending, isMakerCasePending, isUploaderCasePending logic.
+ */
+function isRolePendingStage(role: Role, stage: CaseStage): boolean {
+  if (role === "SITE_ENGINEER") {
+    return stage === "CREATED" || stage === "ASSIGNED" || stage === "FIELD_VISIT_PENDING" || stage === "HOLD";
+  }
+  if (role === "MAKER") {
+    return stage === "MAKER_ASSIGNED" || stage === "MAKER_PENDING";
+  }
+  if (role === "UPLOADER") {
+    return stage === "UPLOADER_PENDING";
+  }
+  // For Admin/Checker/Super_Admin, pending is the standard PENDING_STAGES
+  return ["FIELD_VISIT_PENDING", "MAKER_PENDING", "CHECKER_PENDING", "UPLOADER_PENDING"].includes(stage);
+}
+
+/**
+ * Helper to check if a stage is "completed" for a given role.
+ * This is the inverse of isRolePendingStage.
+ */
+function isRoleCompletedStage(role: Role, stage: CaseStage): boolean {
+  if (role === "SITE_ENGINEER") {
+    return stage !== "CREATED" && stage !== "ASSIGNED" && stage !== "FIELD_VISIT_PENDING" && stage !== "HOLD";
+  }
+  if (role === "MAKER") {
+    return stage !== "MAKER_ASSIGNED" && stage !== "MAKER_PENDING";
+  }
+  if (role === "UPLOADER") {
+    return stage === "COMPLETED";
+  }
+  // For Admin/Checker/Super_Admin, completed means COMPLETED
+  return stage === "COMPLETED";
+}
+
+/**
+ * Get dashboard statistics using SQL COUNT and GROUP BY instead of fetching all cases.
+ * Uses different filters based on user role:
+ * - Site Engineer: cases assigned to them
+ * - Maker: cases assigned to them
+ * - Uploader: cases at UPLOADER_PENDING or COMPLETED
+ * - Others (Admin/Checker): all cases
+ */
+export async function api_getDashboardStats(
+  token: string | null | undefined,
+  role: Role,
+): Promise<DashboardStats> {
+  try {
+    const user = await requireServerUser(token, role);
+
+    // Build WHERE clause based on role
+    let whereClause: SQL;
+    if (role === "SITE_ENGINEER") {
+      whereClause = eq(cases.assigned_engineer_id, user.id);
+    } else if (role === "MAKER") {
+      whereClause = eq(cases.assigned_maker_id, user.id);
+    } else if (role === "UPLOADER") {
+      whereClause = inArray(cases.stage, ["UPLOADER_PENDING", "COMPLETED"]);
+    } else {
+      // Admin/Checker - all cases
+      whereClause = sql`1=1`;
+    }
+
+    // Total count
+    const totalResult = await getDb()
+      .select({ count: count() })
+      .from(cases)
+      .where(whereClause);
+    const total = Number(totalResult[0]?.count ?? 0);
+
+    // Group by stage - get counts for each stage
+    const stageResults = await getDb()
+      .select({
+        stage: cases.stage,
+        count: count(),
+      })
+      .from(cases)
+      .where(whereClause)
+      .groupBy(cases.stage);
+
+    const byStageMap = new Map<CaseStage, number>();
+    for (const row of stageResults) {
+      byStageMap.set(row.stage as CaseStage, Number(row.count));
+    }
+
+    // Calculate pending and completed based on role (mirrors browser logic)
+    const rolePendingStages: CaseStage[] = [];
+    const roleCompletedStages: CaseStage[] = [];
+
+    for (const stage of STAGE_ORDER) {
+      if (isRolePendingStage(role, stage)) {
+        rolePendingStages.push(stage);
+      } else {
+        roleCompletedStages.push(stage);
+      }
+    }
+
+    // Get completed count (sum of all completed stages for this role)
+    const completedWhere = and(whereClause, inArray(cases.stage, roleCompletedStages));
+    const completedResult = await getDb()
+      .select({ count: count() })
+      .from(cases)
+      .where(completedWhere);
+    const completed = Number(completedResult[0]?.count ?? 0);
+
+    // Get pending count (sum of all pending stages for this role)
+    const pendingWhere = and(whereClause, inArray(cases.stage, rolePendingStages));
+    const pendingResult = await getDb()
+      .select({ count: count() })
+      .from(cases)
+      .where(pendingWhere);
+    const pending = Number(pendingResult[0]?.count ?? 0);
+
+    // In progress = total - completed
+    const inProgress = total - completed;
+
+    // Get recent cases (last 5, ordered by created_at desc)
+    const recentResults = await getDb()
+      .select({
+        id: cases.id,
+        case_number: cases.case_number,
+        stage: cases.stage,
+        created_at: cases.created_at,
+      })
+      .from(cases)
+      .where(whereClause)
+      .orderBy(desc(cases.created_at))
+      .limit(5);
+
+    const recent: DashboardRecentCase[] = recentResults.map((row) => ({
+      id: row.id,
+      caseNumber: row.case_number,
+      stage: row.stage as CaseStage,
+      createdAt: row.created_at.toISOString(),
+    }));
+
+    return {
+      total,
+      completed,
+      pending,
+      inProgress,
+      byStage: byStageMap,
+      recent,
+    };
+  } catch (error) {
+    console.error("Failed to get dashboard stats:", error);
+    throw new Error("Failed to load dashboard statistics");
+  }
+}
+
+/**
+ * Get statistics with user role detection from token.
+ * Wrapper that extracts role from token and calls api_getDashboardStats.
+ */
+export async function api_getDashboardStatsByToken(
+  token: string | null | undefined,
+): Promise<DashboardStats> {
+  // First get the user to determine their role
+  const user = await requireServerUser(token);
+  return api_getDashboardStats(token, user.role);
 }

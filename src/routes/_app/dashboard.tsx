@@ -29,15 +29,12 @@ import {
 } from "@/lib/case-format";
 import { cn } from "@/lib/utils";
 import {
-  api_listCases,
-  api_listMyCases,
-  api_listMakerCases,
-  api_listUploaderDashboardCases,
+  api_getDashboardStats,
 } from "@/data/case.functions";
 import { api_listCustomers } from "@/data/customer.functions";
 import { api_listBanks } from "@/data/bank.functions";
 import { api_listBranches } from "@/data/branch.functions";
-import type { CaseStage } from "@/types";
+import type { CaseStage, DashboardStats } from "@/types";
 
 export const Route = createFileRoute("/_app/dashboard")({
   head: () => pageMeta("Dashboard", "Overview of your valuation work."),
@@ -114,37 +111,26 @@ function Page() {
   const isPersonal = isSiteEngineer || isMaker || isUploader;
   const hideMasterDataCards = isPersonal || isChecker;
 
-  const { data: cases = [], isLoading: casesLoading } = useQuery({
-    // Reuse the same query keys as the Maker Queue / My Cases views so their
-    // caches stay in sync.
-    queryKey: isSiteEngineer
-      ? ["my-cases"]
-      : isMaker
-        ? ["maker-cases"]
-        : isUploader
-          ? ["uploader-dashboard-cases"]
-          : ["cases"],
+  // Get dashboard statistics using SQL COUNT and GROUP BY instead of fetching all cases.
+  // This replaces the large case fetch to reduce Neon network transfer.
+  const { data: statsData, isLoading: statsLoading } = useQuery({
+    queryKey: ["dashboard-stats"],
     queryFn: async () => {
-      if (isSiteEngineer) {
-        const token = await getSessionToken();
-        if (!token) throw new Error("Not authenticated");
-        return api_listMyCases(token);
-      }
-      if (isMaker) {
-        const token = await getSessionToken();
-        if (!token) throw new Error("Not authenticated");
-        return api_listMakerCases(token);
-      }
-      if (isUploader) {
-        const token = await getSessionToken();
-        if (!token) throw new Error("Not authenticated");
-        return api_listUploaderDashboardCases(token);
-      }
-      // Dashboard needs all cases for stats - use large limit to get all
-      const result = await api_listCases({ limit: 10000 });
-      return result.cases ?? result ?? [];
+      const token = await getSessionToken();
+      if (!token) throw new Error("Not authenticated");
+      return api_getDashboardStats(token);
     },
+    staleTime: 0,
   });
+  const stats = statsData ?? {
+    total: 0,
+    completed: 0,
+    pending: 0,
+    inProgress: 0,
+    byStage: new Map(),
+    recent: [],
+  };
+
   // Org-wide master-data totals are only meaningful to admins. Site Engineers
   // and Makers see a personal workload dashboard, so skip these reference queries.
   const { data: customers = [], isLoading: customersLoading } = useQuery({
@@ -162,41 +148,6 @@ function Page() {
     queryFn: api_listBranches,
     enabled: !hideMasterDataCards,
   });
-
-  const stats = useMemo(() => {
-    const total = cases.length;
-    // For a Site Engineer, "Completed" means they have submitted the field
-    // visit and "Pending" means they still owe one. For a Maker, "Completed"
-    // means they have finished their maker step and "Pending" means the case is
-    // still waiting on them. For an Uploader, "Pending" means the case awaits
-    // upload and "Completed" means it has been closed. For other roles keep the
-    // pipeline-wide definitions.
-    const isCasePending = (stage: CaseStage) =>
-      isSiteEngineer
-        ? isEngineerCasePending(stage)
-        : isMaker
-          ? isMakerCasePending(stage)
-          : isUploader
-            ? isUploaderCasePending(stage)
-            : PENDING_STAGES.includes(stage);
-
-    const completed = isPersonal
-      ? cases.filter((c) => !isCasePending(c.stage)).length
-      : cases.filter((c) => c.stage === "COMPLETED").length;
-    const pending = cases.filter((c) => isCasePending(c.stage)).length;
-    const inProgress = total - completed;
-
-    const byStage = new Map<CaseStage, number>();
-    for (const c of cases) {
-      byStage.set(c.stage, (byStage.get(c.stage) ?? 0) + 1);
-    }
-
-    const recent = [...cases]
-      .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
-      .slice(0, 5);
-
-    return { total, completed, pending, inProgress, byStage, recent };
-  }, [cases, isSiteEngineer, isMaker, isUploader, isPersonal]);
 
   return (
     <div className="space-y-6">
@@ -219,27 +170,27 @@ function Page() {
             label={isPersonal ? "My Cases" : "Total Cases"}
             value={stats.total}
             icon={FolderKanban}
-            loading={casesLoading}
+            loading={statsLoading}
           />
           {!isPersonal && (
             <KpiCard
               label="In Progress"
               value={stats.inProgress}
               icon={Loader2}
-              loading={casesLoading}
+              loading={statsLoading}
             />
           )}
           <KpiCard
             label={isPersonal ? "Pending" : "Awaiting Action"}
             value={stats.pending}
             icon={Clock}
-            loading={casesLoading}
+            loading={statsLoading}
           />
           <KpiCard
             label="Completed"
             value={stats.completed}
             icon={CheckCircle2}
-            loading={casesLoading}
+            loading={statsLoading}
           />
         </div>
 
@@ -254,7 +205,7 @@ function Page() {
                 >
                   {stageLabels[stage]}
                 </Badge>
-                {casesLoading ? (
+                {statsLoading ? (
                   <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
                 ) : (
                   <span className="text-3xl font-semibold tracking-tight tabular-nums">
@@ -294,7 +245,7 @@ function Page() {
                 <CardTitle>Cases by Stage</CardTitle>
               </CardHeader>
               <CardContent>
-                {casesLoading ? (
+                {statsLoading ? (
                   <div className="flex items-center justify-center py-8">
                     <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
                   </div>
@@ -326,7 +277,7 @@ function Page() {
               <CardTitle>Recent Cases</CardTitle>
             </CardHeader>
             <CardContent>
-              {casesLoading ? (
+              {statsLoading ? (
                 <div className="flex items-center justify-center py-8">
                   <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
                 </div>

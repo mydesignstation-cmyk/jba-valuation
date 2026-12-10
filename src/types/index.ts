@@ -99,8 +99,7 @@ export interface FieldVisit {
   ageOfBuilding: string;
   sqFeet: string;
 
-  // Device-captured (auto). Present on expanded reports; optional because
-  // rows created by the basic version won't have them.
+  // Expanded report fields.
   visitDate?: string;
   gpsLatitude?: string;
   gpsLongitude?: string;
@@ -109,23 +108,23 @@ export interface FieldVisit {
   personMet?: string;
   personPhone?: string;
   relationship?: string;
-  otherRelationship?: string; // When relationship is "Other"
-  relationshipRemarks?: string; // Remarks for any relationship type
+  otherRelationship?: string;
+  relationshipRemarks?: string;
 
   // STEP 2 — Property details
+  fullAddress?: string;
   landmark?: string;
   propertyType?: string;
-  propertyTypeRemarks?: string; // Remarks if "Other"
+  propertyTypeRemarks?: string;
   localityType?: string;
   occupancyStatus?: string;
-  occupancyStatusRemarks?: string; // Remarks if "Other"
-  occupancyWithName?: string; // Name of occupant
-  yearOfLiving?: string; // Year of living — STEP 2
-  fullAddress?: string; // Full Address as per site — STEP 2
+  occupancyStatusRemarks?: string;
+  occupancyWithName?: string;
+  yearOfLiving?: string;
 
   // STEP 3 — Building information
   structureType?: string;
-  structureTypeRemarks?: string; // Remarks if "Other"
+  structureTypeRemarks?: string;
   occupancyLevel?: string;
   floorsInBuilding?: string;
   locatedOnFloor?: string;
@@ -134,7 +133,7 @@ export interface FieldVisit {
   liftsStaircases?: string;
 
   // STEP 4 — Construction details
-  yearOfConstruction?: number;
+  yearOfConstruction?: string;
   constructionStage?: string;
   workDescription?: string;
   flatIdentification?: string;
@@ -154,16 +153,10 @@ export interface FieldVisit {
   remarksApproachRoad?: string;
   societyNameBoard?: string;
   areaSqFt?: string;
-  areaBasis?: string; // Area basis (CA, RERA CA, BUA, SBUA) — STEP 6
-  rateBasis?:
-    | "Carpet Area"
-    | "Built Up Area"
-    | "Super Built Up Area"
-    | "RERA Carpet Area"
-    | "Lumpsum Rate"
-    | "Floorwise Rate"; // Rate basis — STEP 6
-  ratePerSqFt?: string; // Rate per sq.ft. (accepts numbers and text) — STEP 6
-  rentPerMonth?: string; // Rent per month — STEP 6
+  areaBasis?: string;
+  rateBasis?: string;
+  ratePerSqFt?: string;
+  rentPerMonth?: string;
   negativePoints?: string;
   agentOpinion?: string;
 
@@ -173,12 +166,11 @@ export interface FieldVisit {
   status: FieldVisitStatus;
   createdAt: string;
   updatedAt: string;
+  /** Timestamp when the field visit was submitted. Immutable once set. */
   submittedAt?: string;
   /**
-   * Neon Auth UUID of the Maker/admin who last edited this visit after
-   * submission. Absent when the visit has only ever been submitted (never
-   * edited). `engineerId`/`createdAt`/`submittedAt` remain the immutable
-   * original-creation record; `updatedAt` is the edit timestamp.
+   * Neon Auth UUID of the Maker/admin who last edited this visit.
+   * Independent of `engineerId` (original submitter) so edit attribution is preserved.
    */
   updatedById?: string;
   /**
@@ -368,4 +360,29 @@ export interface MakerValuation {
   pdfBytes: string; // Base64-encoded PDF
   // BOI DOCX caching (internal, not in API responses)
   boiDocxBytes?: string; // Base64-encoded DOCX, cached for BOI download
+}
+
+/**
+ * Statistics derived from case data via SQL aggregates (COUNT, GROUP BY).
+ * Used by the dashboard to avoid fetching full case records.
+ */
+export interface CaseStageStats {
+  stage: CaseStage;
+  count: number;
+}
+
+export interface DashboardStats {
+  total: number;
+  completed: number;
+  pending: number;
+  inProgress: number;
+  byStage: Map<CaseStage, number>;
+  recent: DashboardRecentCase[];
+}
+
+export interface DashboardRecentCase {
+  id: string;
+  caseNumber: string;
+  stage: CaseStage;
+  createdAt: string;
 }

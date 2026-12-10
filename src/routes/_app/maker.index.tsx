@@ -50,20 +50,47 @@ function Page() {
   const [filterEngineer, setFilterEngineer] = useState("");
   const [filterChecker, setFilterChecker] = useState("");
   const [filterUploader, setFilterUploader] = useState("");
+  const [page, setPage] = useState(0);
+  const ITEMS_PER_PAGE = 10;
 
   const {
-    data: cases = [],
+    data: result = { cases: [], total: 0 },
     isLoading,
     isError,
     error,
   } = useQuery({
-    queryKey: ["maker-cases"],
+    queryKey: [
+      "maker-cases",
+      page,
+      search,
+      filterStage,
+      filterBank,
+      filterBranch,
+      filterEngineer,
+      filterChecker,
+      filterUploader,
+    ],
     queryFn: async () => {
       const token = await getSessionToken();
       if (!token) throw new Error("Not authenticated");
-      return api_listMakerCases(token);
+      const input: Parameters<typeof api_listMakerCases>[0] = {
+        token,
+        limit: ITEMS_PER_PAGE,
+        offset: page * ITEMS_PER_PAGE,
+        search,
+      };
+      if (filterStage) input.stage = filterStage;
+      if (filterBank) input.bankId = filterBank;
+      if (filterBranch) input.branchId = filterBranch;
+      if (filterEngineer) input.assignedEngineerId = filterEngineer;
+      if (filterChecker) input.assignedCheckerId = filterChecker;
+      if (filterUploader) input.assignedUploaderId = filterUploader;
+
+      return api_listMakerCases(input);
     },
   });
+  const casesData = result.cases ?? [];
+  const total = result.total ?? 0;
   const { data: customers = [] } = useQuery({
     queryKey: ["customers"],
     queryFn: api_listCustomers,
@@ -92,11 +119,11 @@ function Page() {
   const engineerName = useMemo(() => new Map(engineers.map((e) => [e.id, e.name])), [engineers]);
 
   const hasActiveFilters = !!(filterStage || filterBank || filterBranch || filterEngineer || filterChecker || filterUploader);
-  const clearFilters = () => { setFilterStage(""); setFilterBank(""); setFilterBranch(""); setFilterEngineer(""); setFilterChecker(""); setFilterUploader(""); };
+  const clearFilters = () => { setFilterStage(""); setFilterBank(""); setFilterBranch(""); setFilterEngineer(""); setFilterChecker(""); setFilterUploader(""); setPage(0); };
 
   const filteredCases = useMemo(() => {
     const term = search.toLowerCase();
-    return cases
+    return casesData
       .filter((c) => {
         const haystack = [
           c.caseNumber,
@@ -119,7 +146,7 @@ function Page() {
         return true;
       })
       .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
-  }, [cases, search, customerName, customerPhone, bankName, branchName, engineerName, filterStage, filterBank, filterBranch, filterEngineer, filterChecker, filterUploader]);
+  }, [casesData, search, customerName, customerPhone, bankName, branchName, engineerName, filterStage, filterBank, filterBranch, filterEngineer, filterChecker, filterUploader]);
 
   return (
     <div className="space-y-6">
@@ -174,7 +201,7 @@ function Page() {
           </SelectContent>
         </Select>
         {(hasActiveFilters || search) && (
-          <span className="text-xs text-muted-foreground">Total: {filteredCases.length}</span>
+          <span className="text-xs text-muted-foreground">Total: {total}</span>
         )}
         {hasActiveFilters && (
           <Button variant="ghost" size="sm" className="h-8 px-2 text-xs text-muted-foreground" onClick={clearFilters}>
@@ -286,6 +313,31 @@ function Page() {
           )}
         </CardContent>
       </Card>
+
+      {/* Pagination */}
+      {total > 0 && (
+        <div className="flex items-center justify-center gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setPage(Math.max(0, page - 1))}
+            disabled={page === 0}
+          >
+            Previous
+          </Button>
+          <span className="text-sm text-muted-foreground">
+            Page {page + 1} of {Math.ceil(total / ITEMS_PER_PAGE)}
+          </span>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setPage(Math.min(Math.ceil(total / ITEMS_PER_PAGE) - 1, page + 1))}
+            disabled={page === Math.ceil(total / ITEMS_PER_PAGE) - 1}
+          >
+            Next
+          </Button>
+        </div>
+      )}
     </div>
   );
 }
