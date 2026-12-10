@@ -1066,6 +1066,7 @@ export async function api_listCompletedCases(
       .leftJoin(customers, eq(cases.customer_id, customers.id))
       .leftJoin(banks, eq(cases.bank_id, banks.id))
       .leftJoin(branches, eq(cases.branch_id, branches.id))
+      .leftJoin(makerValuations, eq(makerValuations.case_id, cases.id))
       .where(whereClause)
       .orderBy(desc(cases.updated_at))
       .limit(limit)
@@ -1079,6 +1080,7 @@ export async function api_listCompletedCases(
       .leftJoin(customers, eq(cases.customer_id, customers.id))
       .leftJoin(banks, eq(cases.bank_id, banks.id))
       .leftJoin(branches, eq(cases.branch_id, branches.id))
+      .leftJoin(makerValuations, eq(makerValuations.case_id, cases.id))
       .where(whereClause);
 
     const total = Number(result[0]?.count ?? 0);
