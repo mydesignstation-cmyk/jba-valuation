@@ -3805,19 +3805,23 @@ function isRolePendingStage(role: Role, stage: CaseStage): boolean {
 
 /**
  * Helper to check if a stage is "completed" for a given role.
- * This is the inverse of isRolePendingStage.
+ * Mirrors the browser-side completion logic exactly.
  */
 function isRoleCompletedStage(role: Role, stage: CaseStage): boolean {
   if (role === "SITE_ENGINEER") {
+    // Site Engineer completed when field visit submitted (not PENDING)
     return stage !== "CREATED" && stage !== "ASSIGNED" && stage !== "FIELD_VISIT_PENDING" && stage !== "HOLD";
   }
   if (role === "MAKER") {
+    // Maker completed when valuation done (not PENDING)
     return stage !== "MAKER_ASSIGNED" && stage !== "MAKER_PENDING";
   }
   if (role === "UPLOADER") {
+    // Uploader completed only when upload done
     return stage === "COMPLETED";
   }
-  // For Admin/Checker/Super_Admin, completed means COMPLETED
+  // For Admin/Checker/Super_Admin, completed means only COMPLETED
+  // NOT "all non-pending stages" - only COMPLETED
   return stage === "COMPLETED";
 }
 
@@ -3872,15 +3876,42 @@ export async function api_getDashboardStats(
     }
 
     // Calculate pending and completed based on role (mirrors browser logic)
+    // For Admin/Checker, completed is ONLY COMPLETED, not all non-pending stages
     const rolePendingStages: CaseStage[] = [];
     const roleCompletedStages: CaseStage[] = [];
 
     for (const stage of STAGE_ORDER) {
       if (isRolePendingStage(role, stage)) {
         rolePendingStages.push(stage);
-      } else {
-        roleCompletedStages.push(stage);
       }
+    }
+
+    // For Admin/Checker, completed means ONLY COMPLETED
+    // For Site Engineer/Maker/Uploader, completed means NOT pending
+    if (role === "ADMIN" || role === "SUPER_ADMIN" || role === "CHECKER") {
+      roleCompletedStages.push("COMPLETED");
+    } else if (role === "SITE_ENGINEER") {
+      roleCompletedStages.push(
+        "FIELD_VISIT_SUBMITTED",
+        "MAKER_ASSIGNED",
+        "MAKER_PENDING",
+        "MAKER_COMPLETED",
+        "CHECKER_PENDING",
+        "CHECKER_COMPLETED",
+        "UPLOADER_PENDING",
+        "COMPLETED",
+      );
+    } else if (role === "MAKER") {
+      roleCompletedStages.push(
+        "FIELD_VISIT_SUBMITTED",
+        "MAKER_COMPLETED",
+        "CHECKER_PENDING",
+        "CHECKER_COMPLETED",
+        "UPLOADER_PENDING",
+        "COMPLETED",
+      );
+    } else if (role === "UPLOADER") {
+      roleCompletedStages.push("COMPLETED");
     }
 
     // Get completed count (sum of all completed stages for this role)
