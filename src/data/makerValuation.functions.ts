@@ -9,6 +9,7 @@ import {
   api_getMakerValuation as db_get,
   api_downloadMakerValuationPdf as db_download,
   api_downloadMakerValuationReport as db_downloadReport,
+  api_downloadUnionMakerValuationReport as db_downloadUnionReport,
 } from "@/server/api.server";
 import { getSessionToken } from "@/lib/auth-client";
 import type { MakerValuation } from "@/types";
@@ -37,6 +38,10 @@ const downloadMakerValuationReportFn = createServerFn({ method: "GET" })
   .validator((caseId: string) => caseId)
   .handler(({ data }) => db_downloadReport(data));
 
+const downloadUnionMakerValuationReportFn = createServerFn({ method: "GET" })
+  .validator((caseId: string) => caseId)
+  .handler(({ data }) => db_downloadUnionReport(data));
+
 export async function api_createMakerValuation(
   input: CreateMakerValuationInput,
 ): Promise<MakerValuation> {
@@ -63,4 +68,12 @@ export function api_downloadMakerValuationReport(caseId: string): Promise<{
   docxBase64: string;
 }> {
   return downloadMakerValuationReportFn({ data: caseId });
+}
+
+export function api_downloadUnionMakerValuationReport(caseId: string): Promise<{
+  templateId: "UNION";
+  docxFilename: string;
+  docxBase64: string;
+}> {
+  return downloadUnionMakerValuationReportFn({ data: caseId });
 }
