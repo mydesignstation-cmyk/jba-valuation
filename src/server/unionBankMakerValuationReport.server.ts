@@ -177,17 +177,79 @@ function numRow(number: string, label: string, value: string | undefined | Table
   });
 }
 
+/**
+ * Value cell split into two equal columns (A | B) using a nested table, so the
+ * outer table keeps the same column grid as every other row.
+ */
+function pairCell(left: string, right: string, opts: { bold?: boolean } = {}): TableCell {
+  const none = { style: BorderStyle.NONE, size: 0, color: "FFFFFF" } as const;
+  const half = (text: string, divider: boolean) => new TableCell({
+    width: { size: 50, type: WidthType.PERCENTAGE },
+    margins: GRID_MARGINS,
+    borders: { top: none, bottom: none, left: none, right: divider ? GRID_BORDER : none },
+    children: [new Paragraph({
+      alignment: AlignmentType.CENTER,
+      children: textRuns(text, { ...(opts.bold ? { bold: true } : {}), size: 19 }),
+    })],
+  });
+  return new TableCell({
+    width: { size: GRID.value, type: WidthType.PERCENTAGE },
+    margins: { top: 0, bottom: 0, left: 0, right: 0 },
+    borders: { top: GRID_BORDER, bottom: GRID_BORDER, left: GRID_BORDER, right: GRID_BORDER },
+    children: [
+      new Table({
+        width: { size: 100, type: WidthType.PERCENTAGE },
+        borders: { top: none, bottom: none, left: none, right: none, insideHorizontal: none, insideVertical: GRID_BORDER },
+        rows: [new TableRow({ cantSplit: true, children: [half(left, true), half(right, false)] })],
+      }),
+      new Paragraph({ spacing: { before: 0, after: 0, line: 20 }, children: [] }),
+    ],
+  });
+}
+
+/**
+ * Point 12: Boundaries of the property.
+ * Header value: "Flat Boundary (Boundary of property as per approved plan)".
+ * North/South/East/West rows have no letter column; the number cell is merged down.
+ */
+function boundaryRows(v: MakerValuation): TableRow[] {
+  const sides: Array<[string, unknown]> = [
+    ["North", v.boundaryPropertyNorth],
+    ["South", v.boundaryPropertySouth],
+    ["East", v.boundaryPropertyEast],
+    ["West", v.boundaryPropertyWest],
+  ];
+  return [
+    new TableRow({
+      cantSplit: true,
+      children: [
+        gridCell("12", GRID.number, { merge: VerticalMergeType.RESTART }),
+        gridCell("Boundaries of the property", GRID.letter + GRID.description, { span: 2 }),
+        gridCell(":", GRID.colon),
+        richCell([[["Flat Boundary ", true], [display(v.boundaryPropertyMeasured), true]]], GRID.value),
+      ],
+    }),
+    ...sides.map(([label, value]) => new TableRow({
+      cantSplit: true,
+      children: [
+        gridCell("", GRID.number, { merge: VerticalMergeType.CONTINUE }),
+        gridCell(label, GRID.letter + GRID.description, { span: 2 }),
+        gridCell(":", GRID.colon),
+        gridCell(display(value), GRID.value),
+      ],
+    })),
+  ];
+}
+
 /** Point 13: Dimensions of the site (A: as per deed, B: actuals). */
 function dimensionRows(v: MakerValuation): TableRow[] {
-  const half = GRID.value / 2;
   const side = (label: string, deed: unknown, actual: unknown) => new TableRow({
     cantSplit: true,
     children: [
       gridCell("", GRID.number),
       gridCell(label, GRID.letter + GRID.description, { span: 2 }),
       gridCell("", GRID.colon),
-      gridCell(display(deed), half),
-      gridCell(display(actual), half),
+      pairCell(display(deed), display(actual)),
     ],
   });
   return [
@@ -197,8 +259,7 @@ function dimensionRows(v: MakerValuation): TableRow[] {
         gridCell("13", GRID.number),
         gridCell("Dimensions of the site", GRID.letter + GRID.description, { span: 2 }),
         gridCell(":", GRID.colon),
-        gridCell("A", half),
-        gridCell("B", half),
+        pairCell("A", "B"),
       ],
     }),
     new TableRow({
@@ -207,8 +268,7 @@ function dimensionRows(v: MakerValuation): TableRow[] {
         gridCell("", GRID.number),
         gridCell("", GRID.letter + GRID.description, { span: 2 }),
         gridCell("", GRID.colon),
-        gridCell("As per the Deed", half, { bold: true }),
-        gridCell("Actuals", half, { bold: true }),
+        pairCell("As per the Deed", "Actuals", { bold: true }),
       ],
     }),
     side("North", NA, v.boundarySiteNorth),
@@ -739,13 +799,7 @@ export async function generateUnionBankMakerValuationReportDocx(valuation: Maker
       ]),
       row("10. Coming under Corporation limit / Village Panchayat / Municipality", valuation.municipalCorporation),
       row("11. Whether covered under any State / Central Govt. enactments (e.g. Urban Land Ceiling Act) or notified under agency area / scheduled area / cantonment area", valuation.anyOtherComments),
-      headingRow("12", "Boundaries of the property"),
-      ...groupedRows("", [
-        ["a) North", valuation.boundaryPropertyNorth],
-        ["b) South", valuation.boundaryPropertySouth],
-        ["c) East", valuation.boundaryPropertyEast],
-        ["d) West", valuation.boundaryPropertyWest],
-      ]),
+      ...boundaryRows(valuation),
       ...dimensionRows(valuation),
       numRow("14", "Extent of the site", richCell([
         [["Area (As per physical measurement): ", true], [`${display(valuation.physicalMeasuredArea)} ${display(valuation.physicalMeasuredAreaBasis)}`, false]],
