@@ -19,6 +19,7 @@ import {
   CalendarClock,
   CheckCircle2,
   ChevronDown,
+  FileDown,
   ClipboardCheck,
   ClipboardList,
   Compass,
@@ -1267,8 +1268,8 @@ function Page() {
                             })();
                           }}
                         >
-                          <FileText className="mr-2 h-4 w-4" />
-                          BOI Docx
+                          <FileDown className="mr-2 h-4 w-4" />
+                          Download Report
                         </Button>)}
                         {isUnionBank && (
                           <Button
@@ -1292,8 +1293,8 @@ function Page() {
                               })();
                             }}
                           >
-                            <FileText className="mr-2 h-4 w-4" />
-                            Union Bank Docx
+                            <FileDown className="mr-2 h-4 w-4" />
+                            Download Report
                           </Button>
                         )}
                         </div>
