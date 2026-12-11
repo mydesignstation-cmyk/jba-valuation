@@ -1,6 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { Form, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
@@ -165,6 +165,27 @@ const makerValuationFields = [
   "rentRangePerMonth",
   "remarks",
 ] as const satisfies readonly (keyof Omit<CreateMakerValuationInput, "caseId">)[];
+
+// Frontend-only auto-growing textarea for the Page 2 document fields.
+function AutoResizeTextarea(props: React.ComponentProps<typeof Textarea>) {
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+
+  useEffect(() => {
+    const element = textareaRef.current;
+    if (!element) return;
+    element.style.height = "auto";
+    element.style.height = `${element.scrollHeight}px`;
+  }, [props.value]);
+
+  return (
+    <Textarea
+      {...props}
+      ref={textareaRef}
+      rows={2}
+      className={cn("resize-none overflow-hidden", props.className)}
+    />
+  );
+}
 
 function formString(value: unknown): string {
   return value == null ? "" : String(value);
@@ -1106,7 +1127,7 @@ export function MakerValuationForm({
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>Documents Name (1)</FormLabel>
-                      <Input placeholder="Enter document name" {...field} />
+                      <AutoResizeTextarea placeholder="Enter document name" {...field} />
                     </FormItem>
                   )}
                 />
@@ -1116,7 +1137,7 @@ export function MakerValuationForm({
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>Details of Documents Name (1)</FormLabel>
-                      <Input placeholder="Enter document details" {...field} />
+                      <AutoResizeTextarea placeholder="Enter document details" {...field} />
                     </FormItem>
                   )}
                 />
@@ -1126,7 +1147,7 @@ export function MakerValuationForm({
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>Approved plan / Occupancy certificate</FormLabel>
-                      <Input placeholder="Enter document name" {...field} />
+                      <AutoResizeTextarea placeholder="Enter document name" {...field} />
                     </FormItem>
                   )}
                 />
@@ -1136,7 +1157,7 @@ export function MakerValuationForm({
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>Details of Approved plan / Occupancy certificate</FormLabel>
-                      <Input placeholder="Enter document details" {...field} />
+                      <AutoResizeTextarea placeholder="Enter document details" {...field} />
                     </FormItem>
                   )}
                 />
@@ -1146,7 +1167,7 @@ export function MakerValuationForm({
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>Documents Name (3)</FormLabel>
-                      <Input placeholder="Enter document name" {...field} />
+                      <AutoResizeTextarea placeholder="Enter document name" {...field} />
                     </FormItem>
                   )}
                 />
@@ -1156,7 +1177,7 @@ export function MakerValuationForm({
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>Details of Documents Name (3)</FormLabel>
-                      <Input placeholder="Enter document details" {...field} />
+                      <AutoResizeTextarea placeholder="Enter document details" {...field} />
                     </FormItem>
                   )}
                 />
@@ -1166,7 +1187,7 @@ export function MakerValuationForm({
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>Documents Name (4)</FormLabel>
-                      <Input placeholder="Enter document name" {...field} />
+                      <AutoResizeTextarea placeholder="Enter document name" {...field} />
                     </FormItem>
                   )}
                 />
@@ -1176,7 +1197,7 @@ export function MakerValuationForm({
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>Details of Documents Name (4)</FormLabel>
-                      <Input placeholder="Enter document details" {...field} />
+                      <AutoResizeTextarea placeholder="Enter document details" {...field} />
                     </FormItem>
                   )}
                 />
@@ -1186,7 +1207,7 @@ export function MakerValuationForm({
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>Documents Name (5)</FormLabel>
-                      <Input placeholder="Enter document name" {...field} />
+                      <AutoResizeTextarea placeholder="Enter document name" {...field} />
                     </FormItem>
                   )}
                 />
@@ -1196,7 +1217,7 @@ export function MakerValuationForm({
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>Details of Documents Name (5)</FormLabel>
-                      <Input placeholder="Enter document details" {...field} />
+                      <AutoResizeTextarea placeholder="Enter document details" {...field} />
                     </FormItem>
                   )}
                 />
@@ -1206,7 +1227,7 @@ export function MakerValuationForm({
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>Documents Name (6)</FormLabel>
-                      <Input placeholder="Enter document name" {...field} />
+                      <AutoResizeTextarea placeholder="Enter document name" {...field} />
                     </FormItem>
                   )}
                 />
@@ -1216,7 +1237,7 @@ export function MakerValuationForm({
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>Details of Documents Name (6)</FormLabel>
-                      <Input placeholder="Enter document details" {...field} />
+                      <AutoResizeTextarea placeholder="Enter document details" {...field} />
                     </FormItem>
                   )}
                 />
