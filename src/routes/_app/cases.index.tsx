@@ -314,7 +314,7 @@ function Page() {
       <div className="flex flex-wrap items-center gap-2">
         <SlidersHorizontal className="h-4 w-4 shrink-0 text-muted-foreground" />
         <Select value={filterStage} onValueChange={setFilterStage}>
-          <SelectTrigger className="h-8 w-[140px] text-xs">
+          <SelectTrigger className={`h-8 w-[140px] text-xs ${filterStage ? 'border-green-500 ring-1 ring-green-500/50' : ''}`}>
             <SelectValue placeholder="Stage" />
           </SelectTrigger>
           <SelectContent>
@@ -334,7 +334,7 @@ function Page() {
         </Select>
 
         <Select value={filterBank} onValueChange={setFilterBank}>
-          <SelectTrigger className="h-8 w-[140px] text-xs">
+          <SelectTrigger className={`h-8 w-[140px] text-xs ${filterBank ? 'border-green-500 ring-1 ring-green-500/50' : ''}`}>
             <SelectValue placeholder="Bank" />
           </SelectTrigger>
           <SelectContent>
@@ -345,7 +345,7 @@ function Page() {
         </Select>
 
         <Select value={filterBranch} onValueChange={setFilterBranch}>
-          <SelectTrigger className="h-8 w-[130px] text-xs">
+          <SelectTrigger className={`h-8 w-[130px] text-xs ${filterBranch ? 'border-green-500 ring-1 ring-green-500/50' : ''}`}>
             <SelectValue placeholder="Branch" />
           </SelectTrigger>
           <SelectContent>
@@ -356,7 +356,7 @@ function Page() {
         </Select>
 
         <Select value={filterEngineer} onValueChange={setFilterEngineer}>
-          <SelectTrigger className="h-8 w-[140px] text-xs">
+          <SelectTrigger className={`h-8 w-[140px] text-xs ${filterEngineer ? 'border-green-500 ring-1 ring-green-500/50' : ''}`}>
             <SelectValue placeholder="Site Engineer" />
           </SelectTrigger>
           <SelectContent>
@@ -367,7 +367,7 @@ function Page() {
         </Select>
 
         <Select value={filterMaker} onValueChange={setFilterMaker}>
-          <SelectTrigger className="h-8 w-[130px] text-xs">
+          <SelectTrigger className={`h-8 w-[130px] text-xs ${filterMaker ? 'border-green-500 ring-1 ring-green-500/50' : ''}`}>
             <SelectValue placeholder="Maker" />
           </SelectTrigger>
           <SelectContent>
@@ -378,7 +378,7 @@ function Page() {
         </Select>
 
         <Select value={filterChecker} onValueChange={setFilterChecker}>
-          <SelectTrigger className="h-8 w-[130px] text-xs">
+          <SelectTrigger className={`h-8 w-[130px] text-xs ${filterChecker ? 'border-green-500 ring-1 ring-green-500/50' : ''}`}>
             <SelectValue placeholder="Checker" />
           </SelectTrigger>
           <SelectContent>

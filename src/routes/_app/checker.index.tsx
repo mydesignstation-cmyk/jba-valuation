@@ -238,7 +238,9 @@ function Page() {
       <div className="flex flex-wrap items-center gap-2">
         <SlidersHorizontal className="h-4 w-4 shrink-0 text-muted-foreground" />
         <Select value={filterStage} onValueChange={setFilterStage}>
-          <SelectTrigger className="h-8 w-[140px] text-xs"><SelectValue placeholder="Stage" /></SelectTrigger>
+          <SelectTrigger className={`h-8 w-[140px] text-xs ${filterStage ? 'border-green-500 ring-1 ring-green-500/50' : ''}`}>
+            <SelectValue placeholder="Stage" />
+          </SelectTrigger>
           <SelectContent>
             <SelectItem value="FIELD_VISIT_SUBMITTED">Field Visit Submitted</SelectItem>
             <SelectItem value="MAKER_ASSIGNED">Maker Assigned</SelectItem>
@@ -250,25 +252,33 @@ function Page() {
           </SelectContent>
         </Select>
         <Select value={filterBank} onValueChange={setFilterBank}>
-          <SelectTrigger className="h-8 w-[140px] text-xs"><SelectValue placeholder="Bank" /></SelectTrigger>
+          <SelectTrigger className={`h-8 w-[140px] text-xs ${filterBank ? 'border-green-500 ring-1 ring-green-500/50' : ''}`}>
+            <SelectValue placeholder="Bank" />
+          </SelectTrigger>
           <SelectContent>
             {banks.map((b) => <SelectItem key={b.id} value={b.id}>{b.name}</SelectItem>)}
           </SelectContent>
         </Select>
         <Select value={filterBranch} onValueChange={setFilterBranch}>
-          <SelectTrigger className="h-8 w-[130px] text-xs"><SelectValue placeholder="Branch" /></SelectTrigger>
+          <SelectTrigger className={`h-8 w-[130px] text-xs ${filterBranch ? 'border-green-500 ring-1 ring-green-500/50' : ''}`}>
+            <SelectValue placeholder="Branch" />
+          </SelectTrigger>
           <SelectContent>
             {branches.map((b) => <SelectItem key={b.id} value={b.id}>{b.name}</SelectItem>)}
           </SelectContent>
         </Select>
         <Select value={filterEngineer} onValueChange={setFilterEngineer}>
-          <SelectTrigger className="h-8 w-[140px] text-xs"><SelectValue placeholder="Site Engineer" /></SelectTrigger>
+          <SelectTrigger className={`h-8 w-[140px] text-xs ${filterEngineer ? 'border-green-500 ring-1 ring-green-500/50' : ''}`}>
+            <SelectValue placeholder="Site Engineer" />
+          </SelectTrigger>
           <SelectContent>
             {engineers.map((e) => <SelectItem key={e.id} value={e.id}>{e.name}</SelectItem>)}
           </SelectContent>
         </Select>
         <Select value={filterMaker} onValueChange={setFilterMaker}>
-          <SelectTrigger className="h-8 w-[130px] text-xs"><SelectValue placeholder="Maker" /></SelectTrigger>
+          <SelectTrigger className={`h-8 w-[130px] text-xs ${filterMaker ? 'border-green-500 ring-1 ring-green-500/50' : ''}`}>
+            <SelectValue placeholder="Maker" />
+          </SelectTrigger>
           <SelectContent>
             {makersList.map((m) => <SelectItem key={m.id} value={m.id}>{m.name}</SelectItem>)}
           </SelectContent>

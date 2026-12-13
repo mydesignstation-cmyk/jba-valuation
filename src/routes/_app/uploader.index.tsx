@@ -231,20 +231,26 @@ function Page() {
       <div className="flex flex-wrap items-center gap-2">
         <SlidersHorizontal className="h-4 w-4 shrink-0 text-muted-foreground" />
         <Select value={filterStage} onValueChange={setFilterStage}>
-          <SelectTrigger className="h-8 w-[140px] text-xs"><SelectValue placeholder="Stage" /></SelectTrigger>
+          <SelectTrigger className={`h-8 w-[140px] text-xs ${filterStage ? 'border-green-500 ring-1 ring-green-500/50' : ''}`}>
+            <SelectValue placeholder="Stage" />
+          </SelectTrigger>
           <SelectContent>
             <SelectItem value="UPLOADER_PENDING">Uploader Pending</SelectItem>
             <SelectItem value="COMPLETED">Completed</SelectItem>
           </SelectContent>
         </Select>
         <Select value={filterBank} onValueChange={setFilterBank}>
-          <SelectTrigger className="h-8 w-[140px] text-xs"><SelectValue placeholder="Bank" /></SelectTrigger>
+          <SelectTrigger className={`h-8 w-[140px] text-xs ${filterBank ? 'border-green-500 ring-1 ring-green-500/50' : ''}`}>
+            <SelectValue placeholder="Bank" />
+          </SelectTrigger>
           <SelectContent>
             {banks.map((b) => <SelectItem key={b.id} value={b.id}>{b.name}</SelectItem>)}
           </SelectContent>
         </Select>
         <Select value={filterBranch} onValueChange={setFilterBranch}>
-          <SelectTrigger className="h-8 w-[130px] text-xs"><SelectValue placeholder="Branch" /></SelectTrigger>
+          <SelectTrigger className={`h-8 w-[130px] text-xs ${filterBranch ? 'border-green-500 ring-1 ring-green-500/50' : ''}`}>
+            <SelectValue placeholder="Branch" />
+          </SelectTrigger>
           <SelectContent>
             {branches.map((b) => <SelectItem key={b.id} value={b.id}>{b.name}</SelectItem>)}
           </SelectContent>
