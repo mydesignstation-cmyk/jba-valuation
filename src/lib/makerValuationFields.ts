@@ -193,6 +193,8 @@ export const makerValuationSections: readonly MakerValuationDisplaySection[] = [
     title: "Details of Valuation",
     fields: fields(
       ["carParkingValue", "Car Parking Value"],
+      ["otherAmount", "Other Amount (Wardrobe, Showcase, Kitchen etc.)"],
+      ["residentialOrCommercialPurpose", "Residential / Commercial Purpose"],
       ["govtReadyReckonerRatePerSqMtr", "Govt. Ready Reckoner Rate (Per Sq.Mtr.)"],
       ["govtReadyReckonerRatePerSqFt", "Govt. Ready Reckoner Rate (Per Sq.Ft.)"],
       ["rentRangePerMonth", "Rent Range Per month"],

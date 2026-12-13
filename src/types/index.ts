@@ -346,6 +346,8 @@ export interface MakerValuation {
   // Details of Valuation Section
   marketValue?: string | undefined;
   carParkingValue?: string | undefined;
+  otherAmount?: string | undefined; // Union Bank only — wardrobes, showcases, kitchen etc.
+  residentialOrCommercialPurpose?: string | undefined; // Union Bank only — III UNIT point 13
   fairMarketValue?: string | undefined;
   realizableValuePercent?: string | undefined;
   realizableValue?: string | undefined;

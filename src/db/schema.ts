@@ -387,6 +387,10 @@ export const makerValuations = pgTable(
     // Details of Valuation Section
     market_value: numeric("market_value", { precision: 12, scale: 2 }),
     car_parking_value: numeric("car_parking_value", { precision: 12, scale: 2 }),
+    // Union Bank only: wardrobes, showcases, kitchen arrangements etc. (added to Fair Market Value)
+    other_amount: numeric("other_amount", { precision: 12, scale: 2 }),
+    // Union Bank only: III UNIT point 13 (Residential / Commercial / Mixed)
+    residential_or_commercial_purpose: varchar("residential_or_commercial_purpose", { length: 255 }),
     fair_market_value: numeric("fair_market_value", { precision: 12, scale: 2 }),
     realizable_value_percent: numeric("realizable_value_percent", { precision: 5, scale: 2 }),
     realizable_value: numeric("realizable_value", { precision: 12, scale: 2 }),

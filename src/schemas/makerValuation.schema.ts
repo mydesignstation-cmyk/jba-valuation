@@ -48,6 +48,8 @@ export const buildingTypeOptions = [
 
 export const openCoveredParkingOptions = ["Open", "Covered"] as const;
 
+export const residentialOrCommercialPurposeOptions = ["Residential", "Commercial", "Mixed"] as const;
+
 export const marketabilityOptions = ["Good", "Average", "Poor"] as const;
 
 export const areaBasisOptions = ["CA", "RERA CA", "BUA", "SBUA"] as const;
@@ -187,6 +189,9 @@ export const createMakerValuationSchema = z.object({
   // Details of Valuation Section
   marketValue: z.string().optional(),
   carParkingValue: z.string().min(1, "This field is required"),
+  // Union Bank only — optional so other banks are never blocked.
+  otherAmount: z.string().optional().or(z.literal("")),
+  residentialOrCommercialPurpose: z.string().optional().or(z.literal("")),
   fairMarketValue: z.string().optional(),
   realizableValuePercent: z
     .string()

@@ -35,6 +35,7 @@ import {
   openCoveredParkingOptions,
   marketabilityOptions,
   areaBasisOptions,
+  residentialOrCommercialPurposeOptions,
 } from "@/schemas/makerValuation.schema";
 import { api_createMakerValuation } from "@/data/makerValuation.functions";
 import type { CreateMakerValuationInput } from "@/schemas/makerValuation.schema";
@@ -156,6 +157,8 @@ const makerValuationFields = [
   "insuranceValue",
   "marketValue",
   "carParkingValue",
+  "otherAmount",
+  "residentialOrCommercialPurpose",
   "fairMarketValue",
   "realizableValuePercent",
   "realizableValue",
@@ -233,6 +236,8 @@ interface MakerValuationFormProps {
   initialValues?: MakerValuation;
   fieldVisit?: Pick<FieldVisit, "gpsLatitude" | "gpsLongitude"> | null | undefined;
   prefill?: MakerValuationPrefill;
+  /** Shows the Union Bank only fields (Other amount, Residential/Commercial purpose). */
+  isUnionBank?: boolean;
   onSuccess?: () => void;
   onCancel?: () => void;
 }
@@ -242,6 +247,7 @@ export function MakerValuationForm({
   initialValues,
   fieldVisit,
   prefill,
+  isUnionBank = false,
   onSuccess,
   onCancel,
 }: MakerValuationFormProps) {
@@ -374,6 +380,8 @@ export function MakerValuationForm({
             insuranceValue: "",
             marketValue: "",
             carParkingValue: "",
+            otherAmount: "",
+            residentialOrCommercialPurpose: "",
             fairMarketValue: "",
             realizableValuePercent: "95",
             realizableValue: "",
@@ -415,6 +423,18 @@ export function MakerValuationForm({
       form.setValue("landRate", "", { shouldValidate: true });
     }
   }, [form, adoptedRate, buildingRate]);
+
+  // Live Fair Market Value = Market Value + Other Amount (Union only) + Car Parking.
+  // Null until adopted area and rate are entered (matches previous behaviour).
+  const watchedAdoptedArea = form.watch("adoptedArea");
+  const watchedCarParking = form.watch("carParkingValue");
+  const watchedOtherAmount = form.watch("otherAmount");
+  const liveFairMarketValue =
+    watchedAdoptedArea && adoptedRate
+      ? Number(watchedAdoptedArea) * Number(adoptedRate) +
+        (isUnionBank && watchedOtherAmount ? Number(watchedOtherAmount) : 0) +
+        (watchedCarParking ? Number(watchedCarParking) : 0)
+      : null;
 
   // Recalculate landRate after form reset (for editing existing records)
   useEffect(() => {
@@ -552,7 +572,9 @@ export function MakerValuationForm({
       insuranceValue: "2400000.00",
       marketValue: "5000000.00",
       carParkingValue: "100000",
-      fairMarketValue: "5100000.00",
+      otherAmount: isUnionBank ? "200000" : "",
+      residentialOrCommercialPurpose: isUnionBank ? "Residential" : "",
+      fairMarketValue: isUnionBank ? "5300000.00" : "5100000.00",
       realizableValuePercent: "95",
       realizableValue: "4845000.00",
       distressValuePercent: "80",
@@ -574,13 +596,15 @@ export function MakerValuationForm({
       const builtUpArea = values.builtUpArea ? Number(values.builtUpArea) : 0;
       const buildingRate = values.buildingRate ? Number(values.buildingRate) : 0;
       const carParkingValue = values.carParkingValue ? Number(values.carParkingValue) : 0;
+      // Union Bank only: wardrobes, showcases, kitchen etc. Always 0 for other banks.
+      const otherAmount = isUnionBank && values.otherAmount ? Number(values.otherAmount) : 0;
       const govtReadyReckonerRatePerSqMtr = values.govtReadyReckonerRatePerSqMtr
         ? Number(values.govtReadyReckonerRatePerSqMtr)
         : 0;
 
       const insuranceValue = builtUpArea * buildingRate;
       const marketValue = adoptedArea * adoptedRate;
-      const fairMarketValue = marketValue + carParkingValue;
+      const fairMarketValue = marketValue + otherAmount + carParkingValue;
       const realizableValuePercent = Number(values.realizableValuePercent);
       const distressValuePercent = Number(values.distressValuePercent);
       const realizableValue = fairMarketValue * (realizableValuePercent / 100);
@@ -615,6 +639,9 @@ export function MakerValuationForm({
         "distressValue",
         "govtReadyReckonerRatePerSqFt",
         "govtValue",
+        // Union Bank only — optional
+        "otherAmount",
+        "residentialOrCommercialPurpose",
         // Additional Details — optional
         "flatNo",
         "locatedOnFloor",
@@ -759,6 +786,8 @@ export function MakerValuationForm({
           landRate: "Land Rate",
           insuranceValue: "Insurance Value",
           carParkingValue: "Car Parking Value",
+          otherAmount: "Other Amount",
+          residentialOrCommercialPurpose: "Residential / Commercial Purpose",
           fairMarketValue: "Fair Market Value",
           realizableValuePercent: "Realizable Value %",
           realizableValue: "Realizable Value",
@@ -2080,6 +2109,29 @@ export function MakerValuationForm({
                     </FormItem>
                   )}
                 />
+                {isUnionBank && (
+                  <FormField
+                    control={form.control}
+                    name="residentialOrCommercialPurpose"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Is it being used for Residential or Commercial purpose?</FormLabel>
+                        <Select value={field.value || ""} onValueChange={field.onChange}>
+                          <SelectTrigger>
+                            <SelectValue placeholder="Select purpose" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {residentialOrCommercialPurposeOptions.map((option) => (
+                              <SelectItem key={option} value={option}>
+                                {option}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </FormItem>
+                    )}
+                  />
+                )}
               </div>
             </div>
 
@@ -2389,23 +2441,26 @@ export function MakerValuationForm({
                     </FormItem>
                   )}
                 />
+                {isUnionBank && (
+                  <FormField
+                    control={form.control}
+                    name="otherAmount"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Other amount (wardrobe, showcase, kitchen arrangements etc)</FormLabel>
+                        <Input type="number" step="0.01" placeholder="Enter value" {...field} value={field.value ?? ""} />
+                      </FormItem>
+                    )}
+                  />
+                )}
                 {/* Fair Market Value (formula-based) */}
                 <div className="space-y-2">
                   <label className="text-sm font-medium text-gray-700">Fair Market Value</label>
-                  <p className="text-xs text-muted-foreground">Market Value + Car Parking Value</p>
+                  <p className="text-xs text-muted-foreground">
+                    {isUnionBank ? "Market Value + Other Amount + Car Parking Value" : "Market Value + Car Parking Value"}
+                  </p>
                   <div className="px-3 py-2 border border-gray-300 rounded bg-gray-50 text-sm">
-                    {form.watch("adoptedArea") &&
-                    form.watch("adoptedRate") &&
-                    form.watch("carParkingValue")
-                      ? (
-                          Number(form.watch("adoptedArea")) * Number(form.watch("adoptedRate")) +
-                          Number(form.watch("carParkingValue"))
-                        ).toFixed(2)
-                      : form.watch("adoptedArea") && form.watch("adoptedRate")
-                        ? (
-                            Number(form.watch("adoptedArea")) * Number(form.watch("adoptedRate"))
-                          ).toFixed(2)
-                        : "—"}
+                    {liveFairMarketValue != null ? liveFairMarketValue.toFixed(2) : "—"}
                   </div>
                 </div>
                 {/* Realizable Value (formula-based) */}
@@ -2424,10 +2479,8 @@ export function MakerValuationForm({
                   <label className="text-sm font-medium text-gray-700">Realizable Value</label>
                   <p className="text-xs text-muted-foreground">Fair Market Value × entered percentage</p>
                   <div className="px-3 py-2 border border-gray-300 rounded bg-gray-50 text-sm">
-                    {form.watch("adoptedArea") && form.watch("adoptedRate") && form.watch("realizableValuePercent")
-                      ? ((Number(form.watch("adoptedArea")) * Number(form.watch("adoptedRate")) +
-                          (form.watch("carParkingValue") ? Number(form.watch("carParkingValue")) : 0)) *
-                          Number(form.watch("realizableValuePercent")) / 100).toFixed(2)
+                    {liveFairMarketValue != null && form.watch("realizableValuePercent")
+                      ? (liveFairMarketValue * Number(form.watch("realizableValuePercent")) / 100).toFixed(2)
                       : "—"}
                   </div>
                 </div>
@@ -2447,10 +2500,8 @@ export function MakerValuationForm({
                   <label className="text-sm font-medium text-gray-700">Distress Value</label>
                   <p className="text-xs text-muted-foreground">Fair Market Value × entered percentage</p>
                   <div className="px-3 py-2 border border-gray-300 rounded bg-gray-50 text-sm">
-                    {form.watch("adoptedArea") && form.watch("adoptedRate") && form.watch("distressValuePercent")
-                      ? ((Number(form.watch("adoptedArea")) * Number(form.watch("adoptedRate")) +
-                          (form.watch("carParkingValue") ? Number(form.watch("carParkingValue")) : 0)) *
-                          Number(form.watch("distressValuePercent")) / 100).toFixed(2)
+                    {liveFairMarketValue != null && form.watch("distressValuePercent")
+                      ? (liveFairMarketValue * Number(form.watch("distressValuePercent")) / 100).toFixed(2)
                       : "—"}
                   </div>
                 </div>

@@ -1344,6 +1344,7 @@ function Page() {
                   caseId={valuationCase.id}
                   fieldVisit={fieldVisit}
                   prefill={makerValuationPrefill}
+                  isUnionBank={isUnionBank}
                   onSuccess={() => {
                     setShowValuationForm(false);
                     refetchMakerValuation();
@@ -1375,6 +1376,7 @@ function Page() {
                       initialValues={makerValuation}
                       fieldVisit={fieldVisit}
                   prefill={makerValuationPrefill}
+                  isUnionBank={isUnionBank}
                       onSuccess={() => {
                         setShowValuationForm(false);
                         refetchMakerValuation();

@@ -303,7 +303,8 @@ function pct(input: unknown): string {
 function detailsTable(v: MakerValuation): Table {
   const W = { sr: 7, desc: 34, qty: 14, rate: 14, value: 31 } as const;
   const blockWidth = W.qty + W.rate + W.value;
-  const blankItems = [
+  // Rows 2–8 share one merged cell holding the single Other amount value.
+  const otherItems = [
     "Wardrobes",
     "Showcases",
     "Kitchen Arrangements",
@@ -311,7 +312,6 @@ function detailsTable(v: MakerValuation): Table {
     "Interior Decorations",
     "Electricity deposits / electrical fittings, etc.,",
     "Extra collapsible gates / grill works etc.,",
-    "Potential value, if any",
   ];
 
   return table([
@@ -336,17 +336,28 @@ function detailsTable(v: MakerValuation): Table {
         gridCell(num(v.marketValue), W.value),
       ],
     }),
-    ...blankItems.map((item, index) => new TableRow({
+    ...otherItems.map((item, index) => new TableRow({
       cantSplit: true,
       children: [
         gridCell(String(index + 2), W.sr),
         gridCell(item, W.desc),
-        gridCell("", blockWidth, {
+        gridCell(index === 0 ? num(v.otherAmount) : "", blockWidth, {
+          bold: true,
           span: 3,
           merge: index === 0 ? VerticalMergeType.RESTART : VerticalMergeType.CONTINUE,
         }),
       ],
     })),
+    new TableRow({
+      cantSplit: true,
+      children: [
+        gridCell("9", W.sr),
+        gridCell("Potential value, if any", W.desc),
+        gridCell("", W.qty),
+        gridCell("", W.rate),
+        gridCell("", W.value),
+      ],
+    }),
     new TableRow({
       cantSplit: true,
       children: [
@@ -864,7 +875,7 @@ export async function generateUnionBankMakerValuationReportDocx(valuation: Maker
         [["Area (As per physical measurement): ", true], [`${display(valuation.physicalMeasuredArea)} sq.ft. ${display(valuation.physicalMeasuredAreaBasis)}`, false]],
       ], GRID.value)),
       numRow("12", "Is it Posh/ I class / Medium / Ordinary?", valuation.classOfLocality3),
-      numRow("13", "Is it being used for Residential or Commercial purpose?", "Residential Purpose"),
+      numRow("13", "Is it being used for Residential or Commercial purpose?", valuation.residentialOrCommercialPurpose?.trim() ? `${valuation.residentialOrCommercialPurpose.trim()} Purpose` : NA),
       numRow("14", "Is it Owner-occupied or let out?", valuation.occupancy),
       numRow("15", "If rented, what is the monthly rent?", valuation.rentRangePerMonth),
       numRow("16", "Configuration of Flat", `${display(valuation.configurationInShort)} ${display(valuation.typeOfProperty)}: ${display(valuation.configurationFullDescription)}`),
