@@ -407,6 +407,15 @@ export function MakerValuationForm({
     defaultValues: formDefaultValues,
   });
 
+  // Checker identity may resolve after the valuation form first mounts.
+  // Keep the Processing Officer field in sync without overwriting a manual edit
+  // on unrelated rerenders.
+  useEffect(() => {
+    if (prefill?.processingOfficerName) {
+      form.setValue("processingOfficerName", prefill.processingOfficerName, { shouldDirty: false });
+    }
+  }, [form, prefill?.processingOfficerName]);
+
   const govtReadyReckonerRatePerSqMtr = form.watch("govtReadyReckonerRatePerSqMtr");
   useEffect(() => {
     const ratePerSqMtr = Number(govtReadyReckonerRatePerSqMtr);
