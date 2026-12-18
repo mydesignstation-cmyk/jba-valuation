@@ -30,6 +30,8 @@ export const occupancyStatusOptions = [
   "Self-occupied",
   "Rented",
   "Seller-Occupied",
+  "Vacant",
+  "Under Construction",
   "Other",
 ] as const;
 
