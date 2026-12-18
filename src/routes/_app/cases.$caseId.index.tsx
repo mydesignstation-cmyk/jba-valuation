@@ -671,7 +671,10 @@ function Page() {
     branch: branchName,
     bankName,
     engineerName: engineer?.name ?? valuationCase.assignedEngineerId,
-    processingOfficerName: maker?.name ?? valuationCase.assignedMakerId ?? "",
+    processingOfficerName:
+      makerValuationCheckerEditor?.name ??
+      fieldVisitCheckerEditor?.name ??
+      (assignedBy?.role === "CHECKER" ? assignedBy.name : ""),
   };
   const engineerName = engineer?.name ?? valuationCase.assignedEngineerId;
   const hasMaker = !!valuationCase.assignedMakerId;

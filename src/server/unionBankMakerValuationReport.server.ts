@@ -727,7 +727,7 @@ export async function generateUnionBankMakerValuationReportDocx(valuation: Maker
   const watermarkHeader = new Header({
     children: [new Paragraph({ children: [new ImageRun({
       data: Buffer.from(LOGO_BASE64, "base64"),
-      transformation: { width: 147, height: 147 },
+      transformation: { width: 191, height: 191 },
       floating: {
         horizontalPosition: { relative: "page", align: "center" },
         verticalPosition: { relative: "page", align: "center" },

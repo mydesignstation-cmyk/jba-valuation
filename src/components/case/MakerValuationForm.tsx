@@ -213,10 +213,13 @@ function makerValuationToFormValues(
   const values: Record<string, string> = { caseId };
   const source = valuation as unknown as Record<string, unknown>;
   for (const field of makerValuationFields) {
+    const fieldValue = formString(source[field]);
     values[field] =
       field === "dateOfValuation" || field === "dateOfInspection"
         ? formDate(source[field])
-        : formString(source[field]);
+        : field === "undividedAreaOfLand" && fieldValue.trim().toLowerCase() === "india"
+          ? "NA"
+          : fieldValue;
   }
   return values as CreateMakerValuationInput;
 }
@@ -256,7 +259,10 @@ export function MakerValuationForm({
   const formDefaultValues = useMemo(
     (): CreateMakerValuationInput =>
       initialValues
-        ? makerValuationToFormValues(caseId, initialValues)
+        ? {
+          ...makerValuationToFormValues(caseId, initialValues),
+          processingOfficerName: prefill?.processingOfficerName ?? initialValues.processingOfficerName,
+        }
         : {
             caseId: caseId,
             dateOfValuation: prefill?.dateOfValuation ?? "",
@@ -358,7 +364,7 @@ export function MakerValuationForm({
             electricityServiceConnectionNo: "",
             meterCardInNameOf: "",
             meterCardDated: "",
-            undividedAreaOfLand: "",
+            undividedAreaOfLand: "NA",
             marketability: "",
             positiveFactors: "",
             negativeFactors: "",

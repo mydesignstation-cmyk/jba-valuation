@@ -360,7 +360,7 @@ export async function generateMakerValuationReportDocx(valuation: MakerValuation
         children: [
           new ImageRun({
             data: logoBytes,
-            transformation: { width: 147, height: 147 },
+            transformation: { width: 191, height: 191 },
             floating: {
               horizontalPosition: { relative: "page", align: "center" },
               verticalPosition: { relative: "page", align: "center" },
@@ -636,7 +636,7 @@ function pageFourRows(valuation: MakerValuation): PageTwoRow[] {
     { description: "Meter Card is in the name of", value: `${value(valuation.meterCardInNameOf)}\nDate: ${value(valuation.meterCardDated)}` },
     { number: "6.", description: "How is the Maintenance of the flat", value: value(valuation.maintenance) },
     { number: "7.", description: "Sale Deed executed in the name of", value: value(valuation.nameOfOwner) },
-    { number: "8.", description: "What is the undivided area of land as per sale Deed?", value: value(valuation.undividedAreaOfLand) },
+    { number: "8.", description: "What is the undivided area of land as per sale Deed?", value: value(valuation.undividedAreaOfLand?.trim().toLowerCase() === "india" ? "NA" : valuation.undividedAreaOfLand) },
     { number: "9.", description: "What is the plinth area of the flat?", value: `Adopted Area: ${value(valuation.adoptedArea)} Sq.Ft.${valuation.adoptedAreaBasis ? ` ${valuation.adoptedAreaBasis}` : ""}` },
     { number: "10.", description: "What is the floor space index (app.)", value: value(valuation.floorSpaceIndex) },
     { number: "11.", description: "What is the carpet area of the flat?", value: `Physical Measured Area: ${formattedNumber(valuation.physicalMeasuredArea)} Sq.Ft.${valuation.physicalMeasuredAreaBasis ? ` ${valuation.physicalMeasuredAreaBasis}` : ""}\nDocumented Area: ${formattedNumber(valuation.documentedArea)} Sq.Ft.${valuation.documentedAreaBasis ? ` ${valuation.documentedAreaBasis}` : ""}` },
