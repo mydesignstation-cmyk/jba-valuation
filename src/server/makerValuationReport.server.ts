@@ -380,7 +380,6 @@ export async function generateMakerValuationReportDocx(valuation: MakerValuation
     new Paragraph({ children: [new TextRun({ text: "The Branch Manager", bold: true, size: 23, font: "Arial" })] }),
     new Paragraph({ children: [new TextRun({ text: value(valuation.bankName), size: 23, font: "Arial" })] }),
     new Paragraph({ children: [new TextRun({ text: `${value(valuation.branch)} Branch,`, size: 23, font: "Arial" })] }),
-    new Paragraph({ children: [new TextRun({ text: `${value(valuation.district)}.`, size: 23, font: "Arial" })] }),
     new Paragraph({ alignment: AlignmentType.CENTER, spacing: { before: 500, after: 260 }, children: [new TextRun({ text: "CERTIFICATE", bold: true, underline: {}, size: 21 })] }),
     new Paragraph({ alignment: AlignmentType.CENTER, spacing: { after: 220 }, children: [new TextRun({ text: "We certify that we have surveyed the said immovable property", size: 23 })] }),
     new Table({ width: { size: 100, type: WidthType.PERCENTAGE }, borders: { top: borders, bottom: borders, left: borders, right: borders, insideHorizontal: borders, insideVertical: borders }, rows }),
