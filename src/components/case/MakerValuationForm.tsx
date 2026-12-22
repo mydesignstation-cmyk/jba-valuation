@@ -660,6 +660,13 @@ export function MakerValuationForm({
         "distressValue",
         "govtReadyReckonerRatePerSqFt",
         "govtValue",
+        // Boundary fields optional in schema
+        "boundaryPropertyMeasured",
+        "boundarySiteMeasured",
+        "boundaryApprovedNorth",
+        "boundaryApprovedSouth",
+        "boundaryApprovedEast",
+        "boundaryApprovedWest",
         // Union Bank only — optional
         "otherAmount",
         "residentialOrCommercialPurpose",
