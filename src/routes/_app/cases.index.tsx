@@ -506,9 +506,9 @@ function Page() {
               </div>
 
               <div className="hidden overflow-hidden rounded-lg md:block">
-                <Table className="w-full table-fixed">
-                  <TableHeader>
-                    <TableRow>
+                <Table className="w-full table-fixed [&_td:first-child]:pl-5 [&_td:last-child]:pr-5 [&_td]:py-3 [&_th:first-child]:pl-5 [&_th:last-child]:pr-5 [&_th]:h-11">
+                  <TableHeader className="bg-muted/40">
+                    <TableRow className="hover:bg-transparent">
                       <TableHead className="w-[18%]">
                         <span className="flex items-center gap-1.5">
                           <Hash className="h-3.5 w-3.5 text-muted-foreground" />
@@ -534,13 +534,13 @@ function Page() {
                           Site Engineer
                         </span>
                       </TableHead>
-                      <TableHead className="w-[17%]">
+                      <TableHead className="w-[15%]">
                         <span className="flex items-center gap-1.5">
                           <Activity className="h-3.5 w-3.5 text-muted-foreground" />
                           Stage
                         </span>
                       </TableHead>
-                      <TableHead className="w-[6%] text-right">Actions</TableHead>
+                      <TableHead className="w-[8%] text-right">Actions</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
