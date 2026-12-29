@@ -275,21 +275,23 @@ export function CaseWithCustomerTabs({
       <Tabs
         value={activeTab}
         onValueChange={(v) => setActiveTab(v as "customer" | "case")}
-        className="flex flex-1 flex-col"
+        className="flex min-h-0 flex-1 flex-col"
       >
-        <TabsList className="grid w-full grid-cols-2 px-4 pt-4">
-          <TabsTrigger value="customer">Customer</TabsTrigger>
-          <TabsTrigger value="case" disabled={!selectedCustomerId}>
-            Case Details
-          </TabsTrigger>
-        </TabsList>
+        <div className="shrink-0 px-4 pt-4 sm:px-6">
+          <TabsList className="grid w-full grid-cols-2">
+            <TabsTrigger value="customer">Customer</TabsTrigger>
+            <TabsTrigger value="case" disabled={!selectedCustomerId}>
+              Case Details
+            </TabsTrigger>
+          </TabsList>
+        </div>
 
         {/* Tab 1: Customer (Create by default, with option to use existing) */}
-        <TabsContent value="customer" className="flex flex-1 flex-col">
+        <TabsContent value="customer" className="mt-0 flex min-h-0 flex-1 flex-col data-[state=inactive]:hidden">
           <Form {...customerForm}>
             <form
               onSubmit={customerForm.handleSubmit(handleCreateCustomer)}
-              className="flex flex-1 flex-col"
+              className="flex min-h-0 flex-1 flex-col"
             >
               <div className="flex-1 space-y-5 overflow-y-auto px-4 py-4 sm:px-6">
                 {/* Create New Customer Form */}
@@ -392,7 +394,7 @@ export function CaseWithCustomerTabs({
                     control={customerForm.control}
                     name="alternativePhoneNumber"
                     render={({ field }) => {
-                      const handlePhoneChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
+                      const handlePhoneChange = (e: React.ChangeEvent<HTMLInputElement>) => {
                         const value = e.target.value.replace(/\D/g, "");
                         field.onChange(value);
                       };
@@ -400,13 +402,13 @@ export function CaseWithCustomerTabs({
                       return (
                         <FormItem>
                           <FormLabel>Alternative Phone Number</FormLabel>
-                          <Textarea
+                          <Input
                             {...field}
                             placeholder="10 digit phone number"
                             maxLength={10}
+                            type="tel"
+                            inputMode="numeric"
                             onChange={handlePhoneChange}
-                            className="resize-none"
-                            rows={3}
                             disabled={isCreatingCustomer || useExisting}
                           />
                           <FormMessage />
@@ -460,7 +462,7 @@ export function CaseWithCustomerTabs({
               </div>
 
               {/* Action Buttons */}
-              <div className="border-t space-y-3 px-4 py-4 sm:px-6">
+              <div className="grid shrink-0 gap-3 border-t px-4 py-4 sm:grid-cols-2 sm:px-6">
                 <Button
                   type="submit"
                   disabled={isCreatingCustomer || useExisting}
@@ -483,11 +485,11 @@ export function CaseWithCustomerTabs({
         </TabsContent>
 
         {/* Tab 2: Case Details */}
-        <TabsContent value="case" className="flex flex-1 flex-col">
+        <TabsContent value="case" className="mt-0 flex min-h-0 flex-1 flex-col data-[state=inactive]:hidden">
           <Form {...caseForm}>
             <form
               onSubmit={caseForm.handleSubmit(handleCreateCase)}
-              className="flex flex-1 flex-col"
+              className="flex min-h-0 flex-1 flex-col"
             >
               <div className="flex-1 space-y-5 overflow-y-auto px-4 py-4 sm:px-6">
                 {/* Selected Customer Display */}
