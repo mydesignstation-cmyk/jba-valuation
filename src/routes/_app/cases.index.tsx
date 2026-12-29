@@ -56,6 +56,7 @@ import { listSiteEngineers, listAssignmentUsers } from "@/services/user.service"
 import { formatDisplayDate } from "@/lib/date-format";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { PageHeader } from "@/components/app/PageHeader";
 import { SearchInput } from "@/components/app/SearchInput";
 import { FormModal } from "@/components/app/FormModal";
@@ -282,6 +283,9 @@ function Page() {
 
   const hasActiveFilters = !!(filterStage || filterBank || filterBranch || filterEngineer || filterMaker || filterChecker);
 
+  const activeFilterCount = [filterStage, filterBank, filterBranch, filterEngineer, filterMaker, filterChecker].filter(Boolean).length;
+  const canCreate = can(user?.role, "cases.create");
+
   const clearFilters = () => {
     setFilterStage("");
     setFilterBank("");
@@ -301,20 +305,52 @@ function Page() {
         description="All valuation cases."
         actions={
           <>
-            <SearchInput placeholder="Search cases..." value={search} onValueChange={setSearch} />
-            <Button onClick={openCreate} className="shrink-0">
-              <Plus className="mr-2 h-4 w-4" />
-              New Case
-            </Button>
+            {canCreate && (
+              <Button onClick={openCreate} className="shrink-0">
+                <Plus className="h-4 w-4 sm:mr-2" />
+                <span className="hidden sm:inline">New</span>
+                <span className="sr-only sm:hidden">New case</span>
+              </Button>
+            )}
           </>
         }
       />
 
-      {/* Filter bar */}
+      {/* Search + Filters toolbar */}
       <div className="flex flex-wrap items-center gap-2">
-        <SlidersHorizontal className="h-4 w-4 shrink-0 text-muted-foreground" />
-        <Select value={filterStage} onValueChange={setFilterStage}>
-          <SelectTrigger className={`h-8 w-[140px] text-xs ${filterStage ? 'border-green-500 ring-1 ring-green-500/50' : ''}`}>
+        <div className="min-w-0 flex-1 sm:max-w-sm">
+          <SearchInput
+            placeholder="Search cases..."
+            value={search}
+            onValueChange={(v) => {
+              setSearch(v);
+              setPage(0);
+            }}
+          />
+        </div>
+        <Popover>
+          <PopoverTrigger asChild>
+            <Button
+              variant="outline"
+              className={cn("shrink-0", activeFilterCount > 0 && "border-green-500 ring-1 ring-green-500/50")}
+            >
+              <SlidersHorizontal className="mr-2 h-4 w-4" />
+              Filters{activeFilterCount > 0 ? ` (${activeFilterCount})` : ""}
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent align="end" className="w-[min(92vw,22rem)]">
+            <div className="mb-3 flex items-center justify-between">
+              <span className="text-sm font-medium">Filters</span>
+              {hasActiveFilters && (
+                <Button variant="ghost" size="sm" className="h-7 px-2 text-xs text-muted-foreground" onClick={clearFilters}>
+                  <X className="mr-1 h-3 w-3" />
+                  Clear
+                </Button>
+              )}
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+        <Select value={filterStage} onValueChange={(v) => { setFilterStage(v); setPage(0); }}>
+          <SelectTrigger className={`h-8 w-full text-xs ${filterStage ? 'border-green-500 ring-1 ring-green-500/50' : ''}`}>
             <SelectValue placeholder="Stage" />
           </SelectTrigger>
           <SelectContent>
@@ -333,8 +369,8 @@ function Page() {
           </SelectContent>
         </Select>
 
-        <Select value={filterBank} onValueChange={setFilterBank}>
-          <SelectTrigger className={`h-8 w-[140px] text-xs ${filterBank ? 'border-green-500 ring-1 ring-green-500/50' : ''}`}>
+        <Select value={filterBank} onValueChange={(v) => { setFilterBank(v); setPage(0); }}>
+          <SelectTrigger className={`h-8 w-full text-xs ${filterBank ? 'border-green-500 ring-1 ring-green-500/50' : ''}`}>
             <SelectValue placeholder="Bank" />
           </SelectTrigger>
           <SelectContent>
@@ -344,8 +380,8 @@ function Page() {
           </SelectContent>
         </Select>
 
-        <Select value={filterBranch} onValueChange={setFilterBranch}>
-          <SelectTrigger className={`h-8 w-[130px] text-xs ${filterBranch ? 'border-green-500 ring-1 ring-green-500/50' : ''}`}>
+        <Select value={filterBranch} onValueChange={(v) => { setFilterBranch(v); setPage(0); }}>
+          <SelectTrigger className={`h-8 w-full text-xs ${filterBranch ? 'border-green-500 ring-1 ring-green-500/50' : ''}`}>
             <SelectValue placeholder="Branch" />
           </SelectTrigger>
           <SelectContent>
@@ -355,8 +391,8 @@ function Page() {
           </SelectContent>
         </Select>
 
-        <Select value={filterEngineer} onValueChange={setFilterEngineer}>
-          <SelectTrigger className={`h-8 w-[140px] text-xs ${filterEngineer ? 'border-green-500 ring-1 ring-green-500/50' : ''}`}>
+        <Select value={filterEngineer} onValueChange={(v) => { setFilterEngineer(v); setPage(0); }}>
+          <SelectTrigger className={`h-8 w-full text-xs ${filterEngineer ? 'border-green-500 ring-1 ring-green-500/50' : ''}`}>
             <SelectValue placeholder="Site Engineer" />
           </SelectTrigger>
           <SelectContent>
@@ -366,8 +402,8 @@ function Page() {
           </SelectContent>
         </Select>
 
-        <Select value={filterMaker} onValueChange={setFilterMaker}>
-          <SelectTrigger className={`h-8 w-[130px] text-xs ${filterMaker ? 'border-green-500 ring-1 ring-green-500/50' : ''}`}>
+        <Select value={filterMaker} onValueChange={(v) => { setFilterMaker(v); setPage(0); }}>
+          <SelectTrigger className={`h-8 w-full text-xs ${filterMaker ? 'border-green-500 ring-1 ring-green-500/50' : ''}`}>
             <SelectValue placeholder="Maker" />
           </SelectTrigger>
           <SelectContent>
@@ -377,8 +413,8 @@ function Page() {
           </SelectContent>
         </Select>
 
-        <Select value={filterChecker} onValueChange={setFilterChecker}>
-          <SelectTrigger className={`h-8 w-[130px] text-xs ${filterChecker ? 'border-green-500 ring-1 ring-green-500/50' : ''}`}>
+        <Select value={filterChecker} onValueChange={(v) => { setFilterChecker(v); setPage(0); }}>
+          <SelectTrigger className={`h-8 w-full text-xs ${filterChecker ? 'border-green-500 ring-1 ring-green-500/50' : ''}`}>
             <SelectValue placeholder="Checker" />
           </SelectTrigger>
           <SelectContent>
@@ -387,20 +423,20 @@ function Page() {
             ))}
           </SelectContent>
         </Select>
-
-        {(hasActiveFilters || search) && (
-          <span className="text-xs text-muted-foreground">Total: {total}</span>
-        )}
+            </div>
+          </PopoverContent>
+        </Popover>
         {hasActiveFilters && (
-          <Button variant="ghost" size="sm" className="h-8 px-2 text-xs text-muted-foreground" onClick={clearFilters}>
+          <Button variant="ghost" size="sm" className="h-9 px-2 text-xs text-muted-foreground" onClick={clearFilters}>
             <X className="mr-1 h-3 w-3" />
             Clear
           </Button>
         )}
+        <span className="ml-auto text-xs text-muted-foreground">Total: {total}</span>
       </div>
 
       <Card>
-        <CardHeader>
+        <CardHeader className="sr-only">
           <CardTitle>Cases</CardTitle>
         </CardHeader>
         <CardContent>
@@ -423,10 +459,10 @@ function Page() {
                   ? "Try adjusting your search terms"
                   : "Create your first case to get started"}
               </p>
-              {!search && (
+              {!search && !hasActiveFilters && canCreate && (
                 <Button className="mt-4" onClick={openCreate}>
                   <Plus className="mr-2 h-4 w-4" />
-                  New Case
+                  New
                 </Button>
               )}
             </div>
