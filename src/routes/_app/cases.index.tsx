@@ -302,23 +302,10 @@ function Page() {
     <div className="space-y-6">
       <PageHeader
         title="Cases"
-        description="All valuation cases."
+        description={`All valuation cases · ${total} total`}
         actions={
           <>
-            {canCreate && (
-              <Button onClick={openCreate} className="shrink-0">
-                <Plus className="h-4 w-4 sm:mr-2" />
-                <span className="hidden sm:inline">New</span>
-                <span className="sr-only sm:hidden">New case</span>
-              </Button>
-            )}
-          </>
-        }
-      />
-
-      {/* Search + Filters toolbar */}
-      <div className="flex flex-wrap items-center gap-2">
-        <div className="min-w-0 flex-1 sm:max-w-sm">
+        <div className="min-w-0 flex-1 sm:w-64 sm:flex-none">
           <SearchInput
             placeholder="Search cases..."
             value={search}
@@ -426,14 +413,16 @@ function Page() {
             </div>
           </PopoverContent>
         </Popover>
-        {hasActiveFilters && (
-          <Button variant="ghost" size="sm" className="h-9 px-2 text-xs text-muted-foreground" onClick={clearFilters}>
-            <X className="mr-1 h-3 w-3" />
-            Clear
-          </Button>
-        )}
-        <span className="ml-auto text-xs text-muted-foreground">Total: {total}</span>
-      </div>
+            {canCreate && (
+              <Button onClick={openCreate} className="shrink-0">
+                <Plus className="h-4 w-4 sm:mr-2" />
+                <span className="hidden sm:inline">New</span>
+                <span className="sr-only sm:hidden">New case</span>
+              </Button>
+            )}
+          </>
+        }
+      />
 
       <Card>
         <CardHeader className="sr-only">
