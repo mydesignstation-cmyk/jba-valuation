@@ -73,13 +73,21 @@ function Page() {
     <div className="space-y-6">
       <PageHeader
         title="Completed Cases"
-        description={<>All completed valuation cases · <span className="font-semibold text-foreground">{total}</span> {search ? "found" : "total"}</>}
+        description={
+          <>
+            All completed valuation cases Â·{" "}
+            <span className="font-semibold text-foreground">{total}</span> {search ? "found" : "total"}
+          </>
+        }
         actions={
           <div className="flex items-center gap-2">
             <SearchInput
               placeholder="Search completed cases..."
               value={search}
-              onValueChange={(v) => { setSearch(v); setPage(0); }}
+              onValueChange={(v) => {
+                setSearch(v);
+                setPage(0);
+              }}
             />
           </div>
         }
@@ -109,7 +117,7 @@ function Page() {
             </div>
           ) : (
             <div className="overflow-x-auto rounded-lg">
-              <Table className="w-full min-w-[900px] [&_th]:whitespace-nowrap [&_th]:h-11 [&_td]:py-3 [&_th:first-child]:pl-5 [&_td:first-child]:pl-5 [&_th:last-child]:pr-5 [&_td:last-child]:pr-5">
+              <Table className="w-full min-w-[900px] [&_th]:h-11 [&_th]:whitespace-nowrap [&_td]:py-3 [&_th:first-child]:pl-5 [&_td:first-child]:pl-5 [&_th:last-child]:pr-5 [&_td:last-child]:pr-5">
                 <TableHeader className="bg-muted/40">
                   <TableRow>
                     <TableHead className="w-[14%]">
