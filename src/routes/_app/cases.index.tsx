@@ -131,6 +131,11 @@ function Page() {
       return api_listCases(params);
     },
   });
+  const { data: overallResult } = useQuery({
+    queryKey: ["cases", "overall-total"],
+    queryFn: () => api_listCases({ limit: 1, offset: 0, search: "" }),
+  });
+  const overallTotal = overallResult?.total ?? 0;
   const casesData = result.cases ?? [];
   const total = result.total ?? 0;
   const { data: customers = [] } = useQuery({
@@ -302,7 +307,21 @@ function Page() {
     <div className="space-y-6">
       <PageHeader
         title="Cases"
-        description={`All valuation cases · ${total} total`}
+        description={
+          <>
+            All valuation cases ·{" "}
+            {hasActiveFilters || search ? (
+              <>
+                <span className="font-semibold text-foreground">{total}</span> of{" "}
+                <span className="font-semibold text-foreground">{overallTotal}</span> (filtered)
+              </>
+            ) : (
+              <>
+                <span className="font-semibold text-foreground">{total}</span> total
+              </>
+            )}
+          </>
+        }
         actions={
           <>
         <div className="min-w-0 flex-1 sm:w-64 sm:flex-none">

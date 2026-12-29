@@ -51,7 +51,7 @@ export function PageHeader({
   actions,
 }: {
   title: string;
-  description?: string;
+  description?: ReactNode;
   crumbs?: Crumb[];
   actions?: ReactNode;
 }) {
