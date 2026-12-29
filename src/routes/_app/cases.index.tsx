@@ -314,6 +314,17 @@ function Page() {
               <>
                 <span className="font-semibold text-foreground">{total}</span> of{" "}
                 <span className="font-semibold text-foreground">{overallTotal}</span> (filtered)
+                <button
+                  type="button"
+                  onClick={() => {
+                    clearFilters();
+                    setSearch("");
+                  }}
+                  className="ml-2 inline-flex items-center gap-1 font-medium text-primary hover:underline"
+                >
+                  <X className="h-3 w-3" />
+                  Reset
+                </button>
               </>
             ) : (
               <>

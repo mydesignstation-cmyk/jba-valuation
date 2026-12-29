@@ -73,30 +73,20 @@ function Page() {
     <div className="space-y-6">
       <PageHeader
         title="Completed Cases"
-        description="All valuation cases that have been completed."
+        description={<>All completed valuation cases · <span className="font-semibold text-foreground">{total}</span> {search ? "found" : "total"}</>}
         actions={
           <div className="flex items-center gap-2">
             <SearchInput
               placeholder="Search completed cases..."
               value={search}
-              onValueChange={setSearch}
+              onValueChange={(v) => { setSearch(v); setPage(0); }}
             />
           </div>
         }
       />
 
       <Card>
-        <CardHeader>
-          <CardTitle>
-            Completed Cases
-            {completedCasesData.length > 0 && (
-              <span className="ml-2 text-sm font-normal text-muted-foreground">
-                ({completedCasesData.length})
-              </span>
-            )}
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
+        <CardContent className="p-0">
           {isLoading ? (
             <div className="flex items-center justify-center py-12">
               <p className="text-muted-foreground">Loading completed cases...</p>
@@ -118,9 +108,9 @@ function Page() {
               </p>
             </div>
           ) : (
-            <div className="rounded-md border overflow-x-auto">
-              <Table className="w-full min-w-[900px]">
-                <TableHeader>
+            <div className="overflow-x-auto rounded-lg">
+              <Table className="w-full min-w-[900px] [&_th]:whitespace-nowrap [&_th]:h-11 [&_td]:py-3 [&_th:first-child]:pl-5 [&_td:first-child]:pl-5 [&_th:last-child]:pr-5 [&_td:last-child]:pr-5">
+                <TableHeader className="bg-muted/40">
                   <TableRow>
                     <TableHead className="w-[14%]">
                       <span className="flex items-center gap-1.5">
@@ -262,10 +252,6 @@ function Page() {
           )}
         </CardContent>
       </Card>
-
-      <div className="text-sm text-muted-foreground">
-        Total: {total}
-      </div>
     </div>
   );
 }
