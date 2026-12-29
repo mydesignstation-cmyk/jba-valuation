@@ -428,7 +428,7 @@ function Page() {
         <CardHeader className="sr-only">
           <CardTitle>Cases</CardTitle>
         </CardHeader>
-        <CardContent>
+        <CardContent className="p-0">
           {isLoading ? (
             <div className="flex items-center justify-center py-12">
               <p className="text-muted-foreground">Loading cases...</p>
@@ -458,7 +458,7 @@ function Page() {
           ) : (
             <>
               {/* Mobile: compact card list */}
-              <div className="flex flex-col gap-2 md:hidden">
+              <div className="flex flex-col gap-2 p-3 md:hidden">
                 {casesData.map((c) => (
                   <CaseListCard
                     key={c.id}
@@ -486,7 +486,7 @@ function Page() {
                 ))}
               </div>
 
-              <div className="hidden rounded-md border md:block">
+              <div className="hidden overflow-hidden rounded-lg md:block">
                 <Table className="w-full table-fixed">
                   <TableHeader>
                     <TableRow>
