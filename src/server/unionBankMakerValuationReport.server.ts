@@ -407,6 +407,33 @@ function mixed(
   });
 }
 
+/** Convert a numeric valuation to Indian-numbering words for report conclusions. */
+function amountInWords(input: unknown): string {
+  const raw = display(input);
+  if (raw === NA) return NA;
+  const value = Number(raw.replace(/,/g, ""));
+  if (!Number.isFinite(value) || value < 0) return raw;
+  const ones = ["", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve", "Thirteen", "Fourteen", "Fifteen", "Sixteen", "Seventeen", "Eighteen", "Nineteen"];
+  const tens = ["", "", "Twenty", "Thirty", "Forty", "Fifty", "Sixty", "Seventy", "Eighty", "Ninety"];
+  const underThousand = (n: number): string => {
+    const parts: string[] = [];
+    if (n >= 100) { parts.push(ones[Math.floor(n / 100)] + " Hundred"); n %= 100; }
+    if (n >= 20) parts.push(tens[Math.floor(n / 10)] + (n % 10 ? " " + ones[n % 10] : ""));
+    else if (n > 0) parts.push(ones[n]);
+    return parts.join(" ");
+  };
+  const whole = Math.floor(value);
+  const chunks: Array<[number, string]> = [
+    [Math.floor(whole / 10000000), "Crore"],
+    [Math.floor((whole % 10000000) / 100000), "Lakh"],
+    [Math.floor((whole % 100000) / 1000), "Thousand"],
+    [whole % 1000, ""],
+  ];
+  const words = chunks.filter(([n]) => n > 0).map(([n, label]) => underThousand(n) + (label ? " " + label : "")).join(" ");
+  const paise = Math.round((value - whole) * 100);
+  return `Rupees ${words || "Zero"}${paise ? " and " + underThousand(paise) + " Paise" : ""} Only`;
+}
+
 /** Pages after Details of Valuation: conclusion, signatures, manager note, attachment title pages. */
 function conclusionPages(v: MakerValuation): Array<Paragraph | Table> {
   const remarks = display(v.remarks).split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
@@ -436,9 +463,9 @@ function conclusionPages(v: MakerValuation): Array<Paragraph | Table> {
     mixed([
       ["As a result of my appraisal and analysis, it is my considered opinion that the present fair market value of the above property in the prevailing condition with aforesaid specifications is", false],
     ], { align: "justify", after: 280 }),
-    mixed([["The Fair Market Value is ", true], [num(v.fairMarketValue), true], [" (In words: - )", false]], { after: 280 }),
-    mixed([["The Realizable Value is ", true], [num(v.realizableValue), true], [" (In word: - )", false]], { after: 280 }),
-    mixed([["The distress value is ", true], [num(v.distressValue), true], [" (In word: - )", false]], { after: 280 }),
+    mixed([["The Fair Market Value is ", true], [num(v.fairMarketValue), true], [" (In words: ", false], [amountInWords(v.fairMarketValue), false], [")", false]], { after: 280 }),
+    mixed([["The Realizable Value is ", true], [num(v.realizableValue), true], [" (In words: ", false], [amountInWords(v.realizableValue), false], [")", false]], { after: 280 }),
+    mixed([["The distress value is ", true], [num(v.distressValue), true], [" (In words: ", false], [amountInWords(v.distressValue), false], [")", false]], { after: 280 }),
     mixed([[`Monthly Rental of the subject property ${display(v.rentRangePerMonth)} per month`, true]], { after: 280 }),
     mixed([["Encl:", false]]),
     mixed([["1.\tDeclaration from the Valuer in Format E (Annexure II of The Policy on Valuation of Properties and Empanelment of Valuers).", false]], { align: "justify", indent: 720 }),
@@ -720,7 +747,9 @@ function documentRows(v: MakerValuation): TableRow[] {
     [v.documentsName5, v.documentsDetails5],
     [v.documentsName6, v.documentsDetails6],
   ];
-  return pairs.map(([name, details], index) => row(`${String.fromCharCode(97 + index)}) ${display(name)}`, details));
+  return pairs
+    .filter(([name, details]) => Boolean(String(name ?? "").trim() || String(details ?? "").trim()))
+    .map(([name, details], index) => row(`${String.fromCharCode(97 + index)}) ${display(name)}`, details));
 }
 
 export async function generateUnionBankMakerValuationReportDocx(valuation: MakerValuation): Promise<string> {
@@ -740,7 +769,7 @@ export async function generateUnionBankMakerValuationReportDocx(valuation: Maker
   const page1 = [
     new Paragraph({ spacing: { after: 1500 }, children: [] }),
     paragraph("VALUATION OF IMMOVABLE PROPERTY", { bold: true, center: true, size: 26 }),
-    paragraph(`(${display(valuation.purchaserName)})`, { center: true, size: 21 }),
+    paragraph(display(valuation.purchaserName), { center: true, size: 21 }),
     paragraph(address(valuation), { center: true, size: 20 }),
     new Paragraph({ spacing: { after: 250 }, children: [] }),
     paragraph("Valuation Done for:", { bold: true, center: true, size: 21 }),
@@ -816,7 +845,7 @@ export async function generateUnionBankMakerValuationReportDocx(valuation: Maker
         [["Area (As per physical measurement): ", true], [`${display(valuation.physicalMeasuredArea)} ${display(valuation.physicalMeasuredAreaBasis)}`, false]],
         [["Area (As per Document): ", true], [`${display(valuation.documentedArea)} ${display(valuation.documentedAreaBasis)}`, false]],
         [["Area (As per Approved Plan): ", true], [`${display(valuation.approvedPlanArea)} ${display(valuation.approvedPlanAreaBasis)}`, false]],
-        [["Built Up Area: ", false], [`${display(valuation.builtUpArea)} sq.ft. ${display(valuation.builtUpAreaBasis)}`, false]],
+        [["Built Up Area: ", true], [`${display(valuation.builtUpArea)} sq.ft. ${display(valuation.builtUpAreaBasis)}`, false]],
         [["Adopted Area: ", true], [`${display(valuation.adoptedArea)} sq.ft. ${display(valuation.adoptedAreaBasis)}`, false]],
       ], GRID.value)),
       numRow("14.1", "Latitude, Longitude & Co-ordinates of Building", `${display(valuation.latitude)}, ${display(valuation.longitude)}`),
@@ -903,9 +932,9 @@ export async function generateUnionBankMakerValuationReportDocx(valuation: Maker
       numRow("", "Depreciation percentage assuming the salvage value as 15%Say", pct(valuation.depreciationPercentage)),
       numRow("", "Depreciated Ratio of the building", NA),
       numRow("b.", "Total composite rate arrived for valuation", NA),
-      numRow("", "Depreciated building rate VI (a)", num(valuation.adoptedRate)),
-      numRow("", "Rate for Land & other V (3)ii", num(valuation.buildingRate)),
-      numRow("", "Total Composite Rate on Built up area", num(valuation.landRate)),
+      numRow("", "Depreciated building rate VI (a)", num(valuation.buildingRate)),
+      numRow("", "Rate for Land & other V (3)ii", num(valuation.landRate)),
+      numRow("", "Total Composite Rate on Built up area", num(valuation.adoptedRate)),
     ]),
     new Paragraph({ spacing: { before: 240, after: 120 }, children: [new TextRun({ text: "Details of Valuation:", bold: true, size: 20, font: "Arial" })] }),
     detailsTable(valuation),
