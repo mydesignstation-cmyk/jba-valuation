@@ -856,7 +856,7 @@ export async function generateUnionBankMakerValuationReportDocx(valuation: Maker
       sectionRow("II. APARTMENT BUILDING"),
       numRow("1.", "Nature of the Apartment", `${display(valuation.configurationInShort)} ${display(valuation.typeOfProperty)}: ${display(valuation.configurationFullDescription)}`),
       numRow("2.", "Location", `Village ${display(valuation.village)}, ${display(valuation.location)}`),
-      numRow("", "C.T.S. No.", `Plot No. ${display(valuation.plotNo)}, C.T.S No. ${display(valuation.ctsNo)}, S. No. ${display(valuation.sNo)}`),
+      numRow("", "Plot No. / C.T.S. No. / S. No.", [valuation.plotNo && `Plot No. ${display(valuation.plotNo)}`, valuation.ctsNo && `C.T.S No. ${display(valuation.ctsNo)}`, valuation.sNo && `S. No. ${display(valuation.sNo)}`].filter(Boolean).join(", ") || NA),
       numRow("", "Block No.", valuation.blockNo),
       numRow("", "Ward No.", valuation.wardNo),
       numRow("", "Village/ Municipality / Corporation", valuation.location),
