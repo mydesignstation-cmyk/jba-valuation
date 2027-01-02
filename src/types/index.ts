@@ -290,6 +290,7 @@ export interface MakerValuation {
   latitude?: string | undefined;
   longitude?: string | undefined;
   occupancy?: string | undefined;
+  occupancyRemarks?: string | undefined;
   // Apartment Section
   yearOfConstruction?: string | undefined;
   ageOfBuilding?: string | undefined;
