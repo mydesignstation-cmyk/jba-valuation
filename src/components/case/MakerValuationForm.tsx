@@ -425,6 +425,11 @@ export function MakerValuationForm({
   }, [form, prefill?.processingOfficerName]);
 
   const occupancy = form.watch("occupancy");
+  useEffect(() => {
+    if (occupancy !== "Other") {
+      form.setValue("occupancyRemarks", "", { shouldDirty: true, shouldValidate: true });
+    }
+  }, [form, occupancy]);
   const govtReadyReckonerRatePerSqMtr = form.watch("govtReadyReckonerRatePerSqMtr");
   useEffect(() => {
     const ratePerSqMtr = Number(govtReadyReckonerRatePerSqMtr);
