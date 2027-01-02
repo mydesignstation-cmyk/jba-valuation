@@ -329,6 +329,7 @@ export const makerValuations = pgTable(
     latitude: varchar("latitude", { length: 255 }),
     longitude: varchar("longitude", { length: 255 }),
     occupancy: varchar("occupancy", { length: 255 }),
+    occupancy_remarks: text("occupancy_remarks"),
     // Apartment Section
     year_of_construction: varchar("year_of_construction", { length: 255 }),
     age_of_building: varchar("age_of_building", { length: 255 }),
