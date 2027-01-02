@@ -133,6 +133,7 @@ export const createMakerValuationSchema = z.object({
   latitude: z.string().min(1, "This field is required"),
   longitude: z.string().min(1, "This field is required"),
   occupancy: z.string().min(1, "Occupancy is required"),
+  occupancyRemarks: z.string().optional().or(z.literal("")),
   // Apartment Section
   yearOfConstruction: z.string().min(1, "This field is required"),
   ageOfBuilding: z.string().min(1, "This field is required"),
