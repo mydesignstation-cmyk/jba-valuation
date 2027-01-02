@@ -113,6 +113,7 @@ const makerValuationFields = [
   "latitude",
   "longitude",
   "occupancy",
+  "occupancyRemarks",
   "yearOfConstruction",
   "ageOfBuilding",
   "residualLife",
@@ -282,6 +283,7 @@ export function MakerValuationForm({
             locatedOnFloor: "",
             landmark: "",
             occupancy: "",
+            occupancyRemarks: "",
             yearOfConstruction: "",
             typeOfStructure: "" as CreateMakerValuationInput["typeOfStructure"],
             nosOfUnitPerFloor: "",
@@ -422,6 +424,7 @@ export function MakerValuationForm({
     }
   }, [form, prefill?.processingOfficerName]);
 
+  const occupancy = form.watch("occupancy");
   const govtReadyReckonerRatePerSqMtr = form.watch("govtReadyReckonerRatePerSqMtr");
   useEffect(() => {
     const ratePerSqMtr = Number(govtReadyReckonerRatePerSqMtr);
@@ -1721,6 +1724,23 @@ export function MakerValuationForm({
                     </FormItem>
                   )}
                 />
+                {occupancy === "Other" && (
+                  <FormField
+                    control={form.control}
+                    name="occupancyRemarks"
+                    render={({ field }) => (
+                      <FormItem className="sm:col-span-2 lg:col-span-3">
+                        <FormLabel>Additional Occupancy Remarks *</FormLabel>
+                        <Textarea
+                          placeholder="Please specify the occupancy details"
+                          rows={3}
+                          {...field}
+                        />
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                )}
               </div>
             </div>
 
