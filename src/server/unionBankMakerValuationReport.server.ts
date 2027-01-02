@@ -852,7 +852,7 @@ export async function generateUnionBankMakerValuationReportDocx(valuation: Maker
       numRow("15", "Extent of the site considered for valuation (least of 13 A & 13 B)", richCell([
         [["Adopted Area: ", true], [`${display(valuation.adoptedArea)} sq.ft. ${display(valuation.adoptedAreaBasis)}`, false]],
       ], GRID.value)),
-      numRow("16", "Whether occupied by the owner / tenant? If occupied by tenant, since how long? Rent received per month.", valuation.occupancy),
+      numRow("16", "Whether occupied by the owner / tenant? If occupied by tenant, since how long? Rent received per month.", `${display(valuation.occupancy)}${valuation.occupancy === "Other" && valuation.occupancyRemarks?.trim() ? ` - ${valuation.occupancyRemarks.trim()}` : ""}`),
       sectionRow("II. APARTMENT BUILDING"),
       numRow("1.", "Nature of the Apartment", `${display(valuation.configurationInShort)} ${display(valuation.typeOfProperty)}: ${display(valuation.configurationFullDescription)}`),
       numRow("2.", "Location", `Village ${display(valuation.village)}, ${display(valuation.location)}`),
