@@ -466,7 +466,7 @@ function conclusionPages(v: MakerValuation): Array<Paragraph | Table> {
     mixed([["The Fair Market Value is ", true], [num(v.fairMarketValue), true], [" (In words: ", false], [amountInWords(v.fairMarketValue), false], [")", false]], { after: 280 }),
     mixed([["The Realizable Value is ", true], [num(v.realizableValue), true], [" (In words: ", false], [amountInWords(v.realizableValue), false], [")", false]], { after: 280 }),
     mixed([["The distress value is ", true], [num(v.distressValue), true], [" (In words: ", false], [amountInWords(v.distressValue), false], [")", false]], { after: 280 }),
-    mixed([[`Monthly Rental of the subject property ${display(v.rentRangePerMonth)} per month`, true]], { after: 280 }),
+    mixed([[`Monthly Rental of the subject property ${display(v.rentRangePerMonth)}`, true]], { after: 280 }),
     mixed([["Encl:", false]]),
     mixed([["1.\tDeclaration from the Valuer in Format E (Annexure II of The Policy on Valuation of Properties and Empanelment of Valuers).", false]], { align: "justify", indent: 720 }),
     mixed([["2.\tModel code of conduct for Valuer (Annexure III of The Policy on Valuation of Properties and Empanelment of Valuers).", false]], { align: "justify", indent: 720 }),
