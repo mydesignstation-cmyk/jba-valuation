@@ -115,6 +115,7 @@ export const makerValuationSections: readonly MakerValuationDisplaySection[] = [
       ["latitude", "Latitude"],
       ["longitude", "Longitude"],
       ["occupancy", "Occupancy"],
+      ["occupancyRemarks", "Occupancy Remarks"],
     ),
   },
   {
