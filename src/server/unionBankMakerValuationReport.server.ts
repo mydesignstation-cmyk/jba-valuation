@@ -808,7 +808,7 @@ export async function generateUnionBankMakerValuationReportDocx(valuation: Maker
       row("5. Brief description of the property", `The subject property is located on ${display(valuation.locatedOnFloor)} Floor in the ${display(valuation.buildingName)} building comprised ${display(valuation.nosOfFloor)} with ${display(valuation.nosOfLifts)} Lift And ${display(valuation.nosOfStaircase)} Staircase.`),
       headingRow("6.", "Location of property"),
       ...groupedRows("", [
-        ["a) Plot No.", ` ${display(valuation.plotNo)}, C.T.S No. ${display(valuation.ctsNo)}, S. No. ${display(valuation.sNo)}`],
+        ["a)", `Plot No.: ${display(valuation.plotNo)}, C.T.S No. ${display(valuation.ctsNo)}, S. No. ${display(valuation.sNo)}`],
         ["b) Door No.", `Flat No. ${display(valuation.flatNo)}`],
         ["c) T. S. No. / Village", `Village ${display(valuation.village)}`],
         ["d) Ward / Taluka", `Taluka ${display(valuation.taluka)}`],
