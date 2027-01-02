@@ -212,6 +212,14 @@ export const createMakerValuationSchema = z.object({
   rentRangePerMonth: z.string().min(1, "This field is required"),
   // Remarks Section
   remarks: z.string().min(1, "This field is required"),
+}).superRefine((data, ctx) => {
+  if (data.occupancy === "Other" && !data.occupancyRemarks?.trim()) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ["occupancyRemarks"],
+      message: "Please specify the occupancy remarks",
+    });
+  }
 });
 
 export type CreateMakerValuationInput = z.infer<typeof createMakerValuationSchema>;
